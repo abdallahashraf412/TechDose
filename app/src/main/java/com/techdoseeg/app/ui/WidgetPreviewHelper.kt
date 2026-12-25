@@ -6,13 +6,16 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.techdoseeg.app.R
-import com.techdoseeg.app.data.CustomSurface
+import com.techdoseeg.app.data.CardSurface
 import com.techdoseeg.app.data.TimeFormat
+import com.techdoseeg.app.data.WidgetAlign
 import com.techdoseeg.app.data.WidgetConfig
+import com.techdoseeg.app.data.WidgetFont
 import com.techdoseeg.app.data.WidgetStyle
 
 object WidgetPreviewHelper {
@@ -25,28 +28,114 @@ object WidgetPreviewHelper {
         compact: Boolean = false
     ) {
         stage.removeAllViews()
-        val widgetView = LayoutInflater.from(context).inflate(style.layoutRes, stage, false)
+        val inflater = LayoutInflater.from(context)
+        val widgetView = inflater.inflate(style.layoutRes, stage, false)
 
-        val heightDp = if (compact) 104 else 120
-        val heightPx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            heightDp.toFloat(),
-            context.resources.displayMetrics
-        ).toInt()
-        val params = FrameLayout.LayoutParams(
+        val heightDp = if (compact) 110 else 132
+        val heightPx = dpToPx(context, heightDp)
+        widgetView.layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             heightPx,
             Gravity.CENTER
         )
-        widgetView.layoutParams = params
 
-        val timeClock = widgetView.findViewById<TextClock>(R.id.widget_time)
-        val ampmClock = widgetView.findViewById<TextClock>(R.id.widget_ampm)
+        // Apply surface background
+        val bgRes = when (config.surface) {
+            CardSurface.DARK -> R.drawable.bg_widget_custom_dark
+            CardSurface.LIGHT -> R.drawable.bg_widget_custom_light
+            CardSurface.GLASS -> R.drawable.bg_widget_ios
+            CardSurface.CLEAR -> R.drawable.bg_widget_clear
+            CardSurface.DEFAULT -> when (style) {
+                WidgetStyle.SIMPLE -> R.drawable.bg_widget_simple
+                WidgetStyle.NOTHING -> R.drawable.bg_widget_nothing
+                WidgetStyle.MATERIAL_YOU -> R.drawable.bg_widget_material
+                WidgetStyle.IOS -> R.drawable.bg_widget_ios
+                WidgetStyle.CUSTOM -> R.drawable.bg_widget_custom_dark
+            }
+        }
+        widgetView.setBackgroundResource(bgRes)
+
+        // Apply Fit padding & Alignment gravity
+        val content = widgetView.findViewById<LinearLayout>(R.id.widget_content)
+        val padH = dpToPx(context, config.fit.padHDp)
+        val padV = dpToPx(context, config.fit.padVDp)
+        content.setPadding(padH, padV, padH, padV)
+        content.gravity = when (config.align) {
+            WidgetAlign.LEFT -> Gravity.START or Gravity.CENTER_VERTICAL
+            WidgetAlign.CENTER -> Gravity.CENTER
+            WidgetAlign.RIGHT -> Gravity.END or Gravity.CENTER_VERTICAL
+        }
+
+        // Swap font part view into widget_time_slot
+        val timeSlot = widgetView.findViewById<LinearLayout>(R.id.widget_time_slot)
+        timeSlot.removeAllViews()
+        val useShadow = config.surface == CardSurface.GLASS ||
+            config.surface == CardSurface.CLEAR ||
+            (config.surface == CardSurface.DEFAULT && style == WidgetStyle.IOS)
+        val resolvedFont = config.font.resolveFor(style)
+        val partLayout = if (useShadow) resolvedFont.shadowPartLayoutRes else resolvedFont.partLayoutRes
+        val timePart = inflater.inflate(partLayout, timeSlot, false)
+        timeSlot.addView(timePart)
+
+        val timeClock = timePart.findViewById<TextClock>(R.id.widget_time)
+        val ampmClock = timePart.findViewById<TextClock>(R.id.widget_ampm)
         val dateClock = widgetView.findViewById<TextClock>(R.id.widget_date)
+
+        // Resolve colors
+        val userAccent = ContextCompat.getColor(context, config.customAccent.colorRes)
+        val (primary, secondary, accent) = when (config.surface) {
+            CardSurface.DARK -> Triple(
+                ContextCompat.getColor(context, R.color.custom_text_dark),
+                ContextCompat.getColor(context, R.color.custom_subtext_dark),
+                userAccent
+            )
+            CardSurface.LIGHT -> Triple(
+                ContextCompat.getColor(context, R.color.custom_text_light),
+                ContextCompat.getColor(context, R.color.custom_subtext_light),
+                if (style == WidgetStyle.CUSTOM || style == WidgetStyle.NOTHING) userAccent
+                else ContextCompat.getColor(context, R.color.simple_accent)
+            )
+            CardSurface.GLASS, CardSurface.CLEAR -> Triple(
+                ContextCompat.getColor(context, R.color.ios_text),
+                ContextCompat.getColor(context, R.color.ios_subtext),
+                if (style == WidgetStyle.CUSTOM || style == WidgetStyle.NOTHING) userAccent
+                else ContextCompat.getColor(context, R.color.ios_subtext)
+            )
+            CardSurface.DEFAULT -> when (style) {
+                WidgetStyle.SIMPLE -> Triple(
+                    ContextCompat.getColor(context, R.color.simple_text),
+                    ContextCompat.getColor(context, R.color.simple_subtext),
+                    ContextCompat.getColor(context, R.color.simple_accent)
+                )
+                WidgetStyle.NOTHING -> Triple(
+                    ContextCompat.getColor(context, R.color.nothing_text),
+                    ContextCompat.getColor(context, R.color.nothing_subtext),
+                    userAccent
+                )
+                WidgetStyle.MATERIAL_YOU -> Triple(
+                    ContextCompat.getColor(context, R.color.material_text),
+                    ContextCompat.getColor(context, R.color.material_text),
+                    ContextCompat.getColor(context, R.color.material_accent)
+                )
+                WidgetStyle.IOS -> Triple(
+                    ContextCompat.getColor(context, R.color.ios_text),
+                    ContextCompat.getColor(context, R.color.ios_subtext),
+                    ContextCompat.getColor(context, R.color.ios_subtext)
+                )
+                WidgetStyle.CUSTOM -> Triple(
+                    ContextCompat.getColor(context, R.color.custom_text_dark),
+                    ContextCompat.getColor(context, R.color.custom_subtext_dark),
+                    userAccent
+                )
+            }
+        }
+
+        timeClock.setTextColor(primary)
+        ampmClock.setTextColor(accent)
+        dateClock.setTextColor(secondary)
 
         val time12 = if (config.showSeconds) "h:mm:ss" else "h:mm"
         val time24 = if (config.showSeconds) "HH:mm:ss" else "HH:mm"
-
         when (config.timeFormat) {
             TimeFormat.SYSTEM -> {
                 timeClock.format12Hour = time12
@@ -71,46 +160,39 @@ object WidgetPreviewHelper {
             }
         }
 
-        val timeSp = when (style) {
-            WidgetStyle.NOTHING -> if (config.showSeconds) 30f else if (compact) 38f else 42f
-            WidgetStyle.CUSTOM -> if (config.showSeconds) 30f else if (compact) 38f else 42f
-            WidgetStyle.IOS -> if (config.showSeconds) 36f else if (compact) 46f else 50f
-            else -> if (config.showSeconds) 34f else if (compact) 44f else 48f
+        val baseSp = if (config.showSeconds) {
+            if (compact) 30f else 33f
+        } else {
+            if (compact) 42f else 46f
         }
-        timeClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, timeSp)
+        val monoAdj = if (resolvedFont == WidgetFont.MONO) -6f else 0f
+        val finalTimeSp = ((baseSp + monoAdj) * config.fit.scale).coerceIn(18f, 68f)
+        val finalDateSp = (12f * (0.85f + (config.fit.scale - 0.8f) * 0.4f)).coerceIn(9.5f, 16f)
+
+        timeClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, finalTimeSp)
+        dateClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, finalDateSp)
         dateClock.visibility = if (config.showDate) View.VISIBLE else View.GONE
 
         if (style == WidgetStyle.CUSTOM) {
-            val accentColor = ContextCompat.getColor(context, config.customAccent.colorRes)
             val tagView = widgetView.findViewById<TextView>(R.id.widget_custom_tag)
             val barView = widgetView.findViewById<TextView>(R.id.widget_accent_bar)
             val tagText = config.customTag.trim().ifEmpty {
                 context.getString(R.string.custom_tag_default)
             }
             tagView.text = tagText.uppercase()
-            tagView.setTextColor(accentColor)
-            ampmClock.setTextColor(accentColor)
-            barView.setBackgroundColor(accentColor)
-
-            when (config.customSurface) {
-                CustomSurface.DARK -> {
-                    widgetView.setBackgroundResource(R.drawable.bg_widget_custom_dark)
-                    timeClock.setTextColor(ContextCompat.getColor(context, R.color.custom_text_dark))
-                    dateClock.setTextColor(ContextCompat.getColor(context, R.color.custom_subtext_dark))
-                }
-                CustomSurface.LIGHT -> {
-                    widgetView.setBackgroundResource(R.drawable.bg_widget_custom_light)
-                    timeClock.setTextColor(ContextCompat.getColor(context, R.color.custom_text_light))
-                    dateClock.setTextColor(ContextCompat.getColor(context, R.color.custom_subtext_light))
-                }
-                CustomSurface.CLEAR -> {
-                    widgetView.setBackgroundResource(R.drawable.bg_widget_clear)
-                    timeClock.setTextColor(ContextCompat.getColor(context, R.color.ios_text))
-                    dateClock.setTextColor(ContextCompat.getColor(context, R.color.ios_subtext))
-                }
-            }
+            tagView.setTextColor(userAccent)
+            barView.setBackgroundColor(userAccent)
+        } else if (style == WidgetStyle.NOTHING) {
+            widgetView.findViewById<TextView>(R.id.widget_nothing_badge).setTextColor(userAccent)
         }
 
         stage.addView(widgetView)
     }
+
+    private fun dpToPx(context: Context, dp: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            dp.toFloat(),
+            context.resources.displayMetrics
+        ).toInt()
 }

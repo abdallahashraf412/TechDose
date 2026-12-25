@@ -1,51 +1,34 @@
 # Tech Dose (by TechDoseEG)
 
-A modular, multi-section Android app built for the **TechDoseEG** Facebook community (`https://www.facebook.com/TechDoseEG`), launching with **5 distinct home-screen clock widgets**.
+A modular, multi-section Android app built for the **TechDoseEG** Facebook community (`https://www.facebook.com/TechDoseEG`), featuring **5 interactive, deeply customizable home-screen clock widgets**.
 
-## Sections
+## What's New in v1.1.0
 
-- **Home** — Tech Dose brand hub featuring the active **Clock Widgets** section and roadmap cards for upcoming sections (*System & Battery*, *Quick Tools*, *Wallpapers & Setups*).
-- **Clocks** — Live ticking gallery of all 5 clock widget styles with one-tap **Add** (pins to home screen) and **Customize** buttons.
-- **More** — Active placed-widgets manager (tap any widget to edit), **Follow TechDoseEG on Facebook** button, manual install instructions, and app info.
+- **Interactive Tap Action (Open Any App)** — Choose what happens when you tap each clock widget:
+  - **System Clock** (Alarms view)
+  - **Tech Dose** app
+  - **Pick Any Installed App** — searchable list with real app icons (`MAIN`/`LAUNCHER` query configured for Android 11+)
+  - **Off** (disable tap)
+- **Font Picker (all 5 styles)** — Switch between **Auto**, **Light**, **Bold**, **Mono**, **Serif**, and **Tall (Condensed)** using `RemoteViews`-safe nested `TextClock` layouts.
+- **Card Style Picker (all 5 styles)** — Switch between **Auto**, **Dark**, **Light**, **Glass**, and **Clear** (transparent with readability shadows).
+- **Fit & Alignment (all 5 styles)** — Control **Fit & Size** (**Compact**, **Normal**, **Large**, **Fill**) and **Alignment** (**Left**, **Center**, **Right**).
+- **Accent Color** — Available on both **My Own Style** and **Nothing Style** (**Cyan**, **Mint**, **Gold**, **Violet**, **Rose**, **Red**).
 
 ## The 5 Clock Widget Styles
 
-1. **Simple** — Clean minimalist digital clock with adaptive light/dark card (`values/` & `values-night/`).
-2. **Nothing Style** — Matte black pill card, monospace spaced digits, uppercase date row, and signature Nothing red dot accent.
-3. **Material You** — Expressive super-rounded container with pill date chip and **real Android 12+ dynamic wallpaper colors** (`values-v31/` & `values-night-v31/`).
-4. **iOS Style** — Translucent frosted glassmorphism card with the date stacked above bold rounded time and soft readability shadows.
-5. **My Own Style** — Tech Dose signature widget with vertical accent bar and customizable:
-   - Card appearance (**Dark**, **Light**, **Clear**)
-   - Accent color (**Cyan**, **Emerald**, **Amber**, **Violet**, **Rose**)
-   - Custom signature tag (defaults to **`TECH DOSE`**)
+1. **Simple** — Clean minimalist digital clock with adaptive light/dark card.
+2. **Nothing Style** — Matte black pill card, monospace spaced digits, uppercase date row, and customizable red/accent dot badge.
+3. **Material You** — Expressive super-rounded container with pill date chip and **Android 12+ dynamic wallpaper colors**.
+4. **iOS Style** — Translucent frosted glassmorphism card with date stacked above bold time and soft shadows.
+5. **My Own Style** — Tech Dose signature widget with vertical accent bar, customizable tag (default: **`TECH DOSE`**), and full font/style/fit controls.
 
-All 5 widgets use Android's native `TextClock` (zero background polling, battery-friendly), support **Auto / 12h / 24h** formats, optional **date** & **seconds**, responsive font scaling when resized, Android 12+ reconfiguration (`widgetFeatures="reconfigurable"`), and tap-to-open system Clock alarms.
+## Direct Downloads
 
-## Architecture
+- **Latest Release**: https://github.com/abdallahashraf412/TechDose/releases
+- **v1.1.0 APK**: https://github.com/abdallahashraf412/TechDose/raw/main/releases/TechDose-v1.1.0.apk
 
-Each of the 5 styles is registered as its own `AppWidgetProvider` so all 5 appear side-by-side inside the Android widget picker, while sharing a single base class and configuration flow:
-
-- `app/src/main/java/com/techdoseeg/app/data/WidgetModels.kt` — `WidgetStyle`, `TimeFormat`, `CustomSurface`, `CustomAccent`, `WidgetConfig`, `WidgetPrefs`
-- `app/src/main/java/com/techdoseeg/app/widgets/BaseClockWidgetProvider.kt` — Shared `RemoteViews` rendering, responsive sizing, click intents
-- `app/src/main/java/com/techdoseeg/app/widgets/ClockWidgetProviders.kt` — 5 concrete providers (`Simple`, `Nothing`, `MaterialYou`, `Ios`, `Custom`)
-- `app/src/main/java/com/techdoseeg/app/ui/WidgetPreviewHelper.kt` — Inflates real widget layouts for live in-app previews
-- `app/src/main/java/com/techdoseeg/app/MainActivity.kt` — 3-tab hub (`Home`, `Clocks`, `More`)
-- `app/src/main/java/com/techdoseeg/app/WidgetConfigActivity.kt` — Per-widget & default style configurator
-
-## Build & Install
+## Build From Source
 
 ```bash
-./gradlew assembleDebug
-```
-
-Output APK:
-
-```
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-Install to a connected device or emulator:
-
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease
 ```

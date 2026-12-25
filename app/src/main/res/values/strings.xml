@@ -13,8 +13,8 @@
 
     <!-- Sections -->
     <string name="section_clocks_title">Clock Widgets</string>
-    <string name="section_clocks_subtitle">5 handcrafted styles ready for your home screen</string>
-    <string name="section_clocks_badge">LIVE · 5</string>
+    <string name="section_clocks_subtitle">5 interactive styles · pick any app to open on tap</string>
+    <string name="section_clocks_badge">LIVE · v1.1</string>
     <string name="section_upcoming_title">More Sections Coming Soon</string>
     <string name="section_battery_title">System &amp; Battery</string>
     <string name="section_battery_desc">Minimal battery, RAM &amp; storage pills</string>
@@ -44,25 +44,69 @@
 
     <string name="widget_custom_label">Tech Dose · My Style</string>
     <string name="widget_custom_name">My Own Style</string>
-    <string name="widget_custom_desc">Tech Dose signature look — personalize label, accent color, and card style.</string>
+    <string name="widget_custom_desc">Tech Dose signature look — personalize label, accent, font, fit &amp; tap action.</string>
 
     <!-- Actions & Config -->
     <string name="add_widget">Add</string>
     <string name="customize_widget">Customize</string>
     <string name="save_widget">Save Widget</string>
+    <string name="defaults_saved">Default style saved for new widgets</string>
     <string name="pin_requested">Follow the prompt to place your widget.</string>
     <string name="pin_not_supported">Long-press your home screen → Widgets → Tech Dose to add it.</string>
+
+    <!-- Time Format -->
     <string name="time_format_label">Time Format</string>
     <string name="format_system">Auto</string>
     <string name="format_12h">12h</string>
     <string name="format_24h">24h</string>
     <string name="show_date">Show date</string>
     <string name="show_seconds">Show seconds</string>
-    <string name="surface_label">Card Appearance</string>
+
+    <!-- Interactive Tap Action -->
+    <string name="tap_action_label">Tap Action (Open App)</string>
+    <string name="tap_clock">Clock</string>
+    <string name="tap_techdose">Tech Dose</string>
+    <string name="tap_pick_app">Pick App…</string>
+    <string name="tap_none">Off</string>
+    <string name="tap_summary_clock">Opens: System Clock (Alarms)</string>
+    <string name="tap_summary_techdose">Opens: Tech Dose App</string>
+    <string name="tap_summary_app">Opens: %1$s</string>
+    <string name="tap_summary_none">Tap action disabled</string>
+    <string name="pick_app_title">Choose App to Open</string>
+    <string name="pick_app_search_hint">Search installed apps…</string>
+    <string name="pick_app_loading">Loading installed apps…</string>
+    <string name="pick_app_empty">No matching apps found</string>
+
+    <!-- Font Customization -->
+    <string name="font_label">Font</string>
+    <string name="font_default">Auto</string>
+    <string name="font_light">Light</string>
+    <string name="font_bold">Bold</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_condensed">Tall</string>
+
+    <!-- Style / Surface Customization -->
+    <string name="surface_label">Card Style</string>
+    <string name="surface_default">Auto</string>
     <string name="surface_dark">Dark</string>
     <string name="surface_light">Light</string>
+    <string name="surface_glass">Glass</string>
     <string name="surface_clear">Clear</string>
-    <string name="custom_accent_label">Accent Color (My Style)</string>
+
+    <!-- Fit & Alignment Customization -->
+    <string name="fit_label">Fit &amp; Size</string>
+    <string name="fit_compact">Compact</string>
+    <string name="fit_normal">Normal</string>
+    <string name="fit_large">Large</string>
+    <string name="fit_fill">Fill</string>
+    <string name="align_label">Alignment</string>
+    <string name="align_left">Left</string>
+    <string name="align_center">Center</string>
+    <string name="align_right">Right</string>
+
+    <!-- Accent & Tag -->
+    <string name="custom_accent_label">Accent Color</string>
     <string name="custom_tag_label">Signature Tag</string>
     <string name="custom_tag_default">TECH DOSE</string>
     <string name="custom_tag_hint">e.g. TECH DOSE, CAIRO, FOCUS</string>
@@ -73,7 +117,7 @@
     <string name="follow_facebook">Follow TechDoseEG on Facebook</string>
     <string name="about_card_title">About Tech Dose</string>
     <string name="about_card_body">Built for the TechDoseEG community. New widget packs and utility sections will be added inside this app over time.</string>
-    <string name="version_label">Version 1.0.0 · TechDoseEG</string>
+    <string name="version_label">Version 1.1.0 · TechDoseEG</string>
     <string name="how_to_add_title">How to add manually</string>
     <string name="how_to_add_body">Long-press an empty space on your home screen → Widgets → Tech Dose → pick any of the 5 clock styles.</string>
 </resources>

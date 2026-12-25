@@ -4,60 +4,38 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_simple"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingVertical="12dp">
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="bottom"
-        android:orientation="horizontal">
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="12dp">
 
-        <TextClock
-            android:id="@+id/widget_time"
+        <LinearLayout
+            android:id="@+id/widget_time_slot"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
-            android:fontFeatureSettings="tnum"
-            android:format12Hour="h:mm"
-            android:format24Hour="HH:mm"
-            android:includeFontPadding="false"
-            android:letterSpacing="-0.03"
-            android:maxLines="1"
-            android:textColor="@color/simple_text"
-            android:textSize="50sp" />
+            android:orientation="horizontal">
+
+            <include layout="@layout/part_time_light" />
+        </LinearLayout>
 
         <TextClock
-            android:id="@+id/widget_ampm"
+            android:id="@+id/widget_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginBottom="7dp"
+            android:layout_marginTop="4dp"
             android:fontFamily="sans-serif-medium"
-            android:format12Hour="a"
-            android:format24Hour=""
+            android:format12Hour="EEE, MMM d"
+            android:format24Hour="EEE, MMM d"
             android:includeFontPadding="false"
-            android:letterSpacing="0.06"
+            android:letterSpacing="0.02"
             android:maxLines="1"
-            android:textAllCaps="true"
-            android:textColor="@color/simple_accent"
+            android:textColor="@color/simple_subtext"
             android:textSize="13sp" />
     </LinearLayout>
-
-    <TextClock
-        android:id="@+id/widget_date"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:fontFamily="sans-serif-medium"
-        android:format12Hour="EEE, MMM d"
-        android:format24Hour="EEE, MMM d"
-        android:includeFontPadding="false"
-        android:letterSpacing="0.02"
-        android:maxLines="1"
-        android:textColor="@color/simple_subtext"
-        android:textSize="13sp" />
-
 </LinearLayout>

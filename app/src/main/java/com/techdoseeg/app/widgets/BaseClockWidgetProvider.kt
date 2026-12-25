@@ -9,14 +9,18 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.AlarmClock
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.techdoseeg.app.MainActivity
 import com.techdoseeg.app.R
-import com.techdoseeg.app.data.CustomSurface
+import com.techdoseeg.app.data.CardSurface
+import com.techdoseeg.app.data.TapAction
 import com.techdoseeg.app.data.TimeFormat
+import com.techdoseeg.app.data.WidgetAlign
 import com.techdoseeg.app.data.WidgetConfig
+import com.techdoseeg.app.data.WidgetFont
 import com.techdoseeg.app.data.WidgetPrefs
 import com.techdoseeg.app.data.WidgetStyle
 
@@ -73,21 +77,159 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
             optionsOverride: Bundle? = null
         ) {
             val config = WidgetPrefs.loadForWidget(context, appWidgetId, style)
-            val views = RemoteViews(context.packageName, style.layoutRes)
+            val rootViews = RemoteViews(context.packageName, style.layoutRes)
 
-            applyTimeFormat(views, config)
-            applyResponsiveSizing(appWidgetManager, appWidgetId, views, style, config, optionsOverride)
-            views.setViewVisibility(R.id.widget_date, if (config.showDate) View.VISIBLE else View.GONE)
+            // Resolve surface & colors
+            val useShadow = config.surface == CardSurface.GLASS ||
+                config.surface == CardSurface.CLEAR ||
+                (config.surface == CardSurface.DEFAULT && style == WidgetStyle.IOS)
 
+            val resolvedColors = resolveColors(context, style, config)
+            applySurfaceBackground(rootViews, style, config.surface)
+
+            // Apply Fit padding & Alignment gravity
+            val padH = dpToPx(context, config.fit.padHDp)
+            val padV = dpToPx(context, config.fit.padVDp)
+            rootViews.setViewPadding(R.id.widget_content, padH, padV, padH, padV)
+
+            val gravity = when (config.align) {
+                WidgetAlign.LEFT -> Gravity.START or Gravity.CENTER_VERTICAL
+                WidgetAlign.CENTER -> Gravity.CENTER
+                WidgetAlign.RIGHT -> Gravity.END or Gravity.CENTER_VERTICAL
+            }
+            rootViews.setInt(R.id.widget_content, "setGravity", gravity)
+
+            // Compute responsive typography scaled by user's Fit choice
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
+            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96)
+            val baseTimeSp = computeBaseTimeSp(style, config, minWidthDp, minHeightDp)
+            val finalTimeSp = (baseTimeSp * config.fit.scale).coerceIn(18f, 84f)
+            val finalDateSp = (12.5f * (0.85f + (config.fit.scale - 0.8f) * 0.45f)).coerceIn(9.5f, 18f)
+            val finalAmPmSp = (12.5f * (0.85f + (config.fit.scale - 0.8f) * 0.45f)).coerceIn(9.5f, 18f)
+
+            // Build nested font part RemoteViews and swap into widget_time_slot
+            val resolvedFont = config.font.resolveFor(style)
+            val partLayout = if (useShadow) resolvedFont.shadowPartLayoutRes else resolvedFont.partLayoutRes
+            val timeViews = RemoteViews(context.packageName, partLayout)
+
+            applyTimeFormat(timeViews, config)
+            timeViews.setTextViewTextSize(R.id.widget_time, TypedValue.COMPLEX_UNIT_SP, finalTimeSp)
+            timeViews.setTextViewTextSize(R.id.widget_ampm, TypedValue.COMPLEX_UNIT_SP, finalAmPmSp)
+            timeViews.setTextColor(R.id.widget_time, resolvedColors.primaryText)
+            timeViews.setTextColor(R.id.widget_ampm, resolvedColors.accent)
+
+            rootViews.removeAllViews(R.id.widget_time_slot)
+            rootViews.addView(R.id.widget_time_slot, timeViews)
+
+            // Date visibility, color & size
+            rootViews.setViewVisibility(R.id.widget_date, if (config.showDate) View.VISIBLE else View.GONE)
+            rootViews.setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_SP, finalDateSp)
+            rootViews.setTextColor(R.id.widget_date, resolvedColors.secondaryText)
+
+            // Custom widget signature tag & accent bar
             if (style == WidgetStyle.CUSTOM) {
-                applyCustomStyle(context, views, config)
+                val accentColor = ContextCompat.getColor(context, config.customAccent.colorRes)
+                val tagText = config.customTag.trim().ifEmpty {
+                    context.getString(R.string.custom_tag_default)
+                }
+                rootViews.setTextViewText(R.id.widget_custom_tag, tagText.uppercase())
+                rootViews.setTextColor(R.id.widget_custom_tag, accentColor)
+                rootViews.setInt(R.id.widget_accent_bar, "setBackgroundColor", accentColor)
+            } else if (style == WidgetStyle.NOTHING) {
+                val badgeColor = ContextCompat.getColor(context, config.customAccent.colorRes)
+                rootViews.setTextColor(R.id.widget_nothing_badge, badgeColor)
             }
 
-            views.setOnClickPendingIntent(
-                android.R.id.background,
-                createClickIntent(context, appWidgetId)
-            )
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            // Interactive tap action (user-chosen app / Clock / Tech Dose / Off)
+            val clickIntent = createClickIntent(context, appWidgetId, config)
+            if (clickIntent != null) {
+                rootViews.setOnClickPendingIntent(android.R.id.background, clickIntent)
+                rootViews.setOnClickPendingIntent(R.id.widget_content, clickIntent)
+            }
+
+            appWidgetManager.updateAppWidget(appWidgetId, rootViews)
+        }
+
+        private data class ResolvedColors(
+            val primaryText: Int,
+            val secondaryText: Int,
+            val accent: Int
+        )
+
+        private fun resolveColors(
+            context: Context,
+            style: WidgetStyle,
+            config: WidgetConfig
+        ): ResolvedColors {
+            val userAccent = ContextCompat.getColor(context, config.customAccent.colorRes)
+            return when (config.surface) {
+                CardSurface.DARK -> ResolvedColors(
+                    primaryText = ContextCompat.getColor(context, R.color.custom_text_dark),
+                    secondaryText = ContextCompat.getColor(context, R.color.custom_subtext_dark),
+                    accent = userAccent
+                )
+                CardSurface.LIGHT -> ResolvedColors(
+                    primaryText = ContextCompat.getColor(context, R.color.custom_text_light),
+                    secondaryText = ContextCompat.getColor(context, R.color.custom_subtext_light),
+                    accent = if (style == WidgetStyle.CUSTOM || style == WidgetStyle.NOTHING) userAccent
+                    else ContextCompat.getColor(context, R.color.simple_accent)
+                )
+                CardSurface.GLASS, CardSurface.CLEAR -> ResolvedColors(
+                    primaryText = ContextCompat.getColor(context, R.color.ios_text),
+                    secondaryText = ContextCompat.getColor(context, R.color.ios_subtext),
+                    accent = if (style == WidgetStyle.CUSTOM || style == WidgetStyle.NOTHING) userAccent
+                    else ContextCompat.getColor(context, R.color.ios_subtext)
+                )
+                CardSurface.DEFAULT -> when (style) {
+                    WidgetStyle.SIMPLE -> ResolvedColors(
+                        primaryText = ContextCompat.getColor(context, R.color.simple_text),
+                        secondaryText = ContextCompat.getColor(context, R.color.simple_subtext),
+                        accent = ContextCompat.getColor(context, R.color.simple_accent)
+                    )
+                    WidgetStyle.NOTHING -> ResolvedColors(
+                        primaryText = ContextCompat.getColor(context, R.color.nothing_text),
+                        secondaryText = ContextCompat.getColor(context, R.color.nothing_subtext),
+                        accent = userAccent
+                    )
+                    WidgetStyle.MATERIAL_YOU -> ResolvedColors(
+                        primaryText = ContextCompat.getColor(context, R.color.material_text),
+                        secondaryText = ContextCompat.getColor(context, R.color.material_text),
+                        accent = ContextCompat.getColor(context, R.color.material_accent)
+                    )
+                    WidgetStyle.IOS -> ResolvedColors(
+                        primaryText = ContextCompat.getColor(context, R.color.ios_text),
+                        secondaryText = ContextCompat.getColor(context, R.color.ios_subtext),
+                        accent = ContextCompat.getColor(context, R.color.ios_subtext)
+                    )
+                    WidgetStyle.CUSTOM -> ResolvedColors(
+                        primaryText = ContextCompat.getColor(context, R.color.custom_text_dark),
+                        secondaryText = ContextCompat.getColor(context, R.color.custom_subtext_dark),
+                        accent = userAccent
+                    )
+                }
+            }
+        }
+
+        private fun applySurfaceBackground(
+            views: RemoteViews,
+            style: WidgetStyle,
+            surface: CardSurface
+        ) {
+            val bgRes = when (surface) {
+                CardSurface.DARK -> R.drawable.bg_widget_custom_dark
+                CardSurface.LIGHT -> R.drawable.bg_widget_custom_light
+                CardSurface.GLASS -> R.drawable.bg_widget_ios
+                CardSurface.CLEAR -> R.drawable.bg_widget_clear
+                CardSurface.DEFAULT -> when (style) {
+                    WidgetStyle.SIMPLE -> R.drawable.bg_widget_simple
+                    WidgetStyle.NOTHING -> R.drawable.bg_widget_nothing
+                    WidgetStyle.MATERIAL_YOU -> R.drawable.bg_widget_material
+                    WidgetStyle.IOS -> R.drawable.bg_widget_ios
+                    WidgetStyle.CUSTOM -> R.drawable.bg_widget_custom_dark
+                }
+            }
+            views.setInt(android.R.id.background, "setBackgroundResource", bgRes)
         }
 
         private fun applyTimeFormat(views: RemoteViews, config: WidgetConfig) {
@@ -119,131 +261,49 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun applyResponsiveSizing(
-            manager: AppWidgetManager,
-            appWidgetId: Int,
-            views: RemoteViews,
+        private fun computeBaseTimeSp(
             style: WidgetStyle,
             config: WidgetConfig,
-            optionsOverride: Bundle?
-        ) {
-            val options = optionsOverride ?: manager.getAppWidgetOptions(appWidgetId)
-            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
-            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96)
-
+            minWidthDp: Int,
+            minHeightDp: Int
+        ): Float {
             val isNarrow = minWidthDp < 170
             val isShort = minHeightDp < 68
             val isTall = minHeightDp >= 140
+            val font = config.font.resolveFor(style)
+            val monoAdjust = if (font == WidgetFont.MONO) -6f else 0f
 
-            val timeSp = when (style) {
-                WidgetStyle.NOTHING -> when {
-                    isNarrow || isShort -> if (config.showSeconds) 24f else 30f
-                    isTall -> if (config.showSeconds) 40f else 52f
-                    else -> if (config.showSeconds) 32f else 44f
-                }
-                WidgetStyle.CUSTOM -> when {
-                    isNarrow || isShort -> if (config.showSeconds) 24f else 32f
-                    isTall -> if (config.showSeconds) 40f else 52f
-                    else -> if (config.showSeconds) 33f else 44f
-                }
-                WidgetStyle.IOS -> when {
-                    isNarrow || isShort -> if (config.showSeconds) 26f else 34f
-                    isTall -> if (config.showSeconds) 46f else 62f
-                    else -> if (config.showSeconds) 38f else 54f
-                }
-                else -> when {
-                    isNarrow || isShort -> if (config.showSeconds) 26f else 34f
-                    isTall -> if (config.showSeconds) 44f else 60f
-                    else -> if (config.showSeconds) 38f else 50f
-                }
+            val base = when {
+                isNarrow || isShort -> if (config.showSeconds) 24f else 33f
+                isTall -> if (config.showSeconds) 42f else 56f
+                else -> if (config.showSeconds) 34f else 48f
             }
-
-            val dateSp = when {
-                isShort -> 10.5f
-                isTall -> 14f
-                style == WidgetStyle.NOTHING -> 11f
-                else -> 13f
-            }
-
-            views.setTextViewTextSize(R.id.widget_time, TypedValue.COMPLEX_UNIT_SP, timeSp)
-            views.setTextViewTextSize(R.id.widget_date, TypedValue.COMPLEX_UNIT_SP, dateSp)
+            return (base + monoAdjust).coerceAtLeast(20f)
         }
 
-        private fun applyCustomStyle(
+        private fun createClickIntent(
             context: Context,
-            views: RemoteViews,
+            appWidgetId: Int,
             config: WidgetConfig
-        ) {
-            val accentColor = ContextCompat.getColor(context, config.customAccent.colorRes)
-            val tagText = config.customTag.trim().ifEmpty {
-                context.getString(R.string.custom_tag_default)
-            }
+        ): PendingIntent? {
+            if (config.tapAction == TapAction.NONE) return null
 
-            views.setTextViewText(R.id.widget_custom_tag, tagText.uppercase())
-            views.setTextColor(R.id.widget_custom_tag, accentColor)
-            views.setTextColor(R.id.widget_ampm, accentColor)
-            views.setInt(R.id.widget_accent_bar, "setBackgroundColor", accentColor)
-
-            when (config.customSurface) {
-                CustomSurface.DARK -> {
-                    views.setInt(
-                        android.R.id.background,
-                        "setBackgroundResource",
-                        R.drawable.bg_widget_custom_dark
-                    )
-                    views.setTextColor(
-                        R.id.widget_time,
-                        ContextCompat.getColor(context, R.color.custom_text_dark)
-                    )
-                    views.setTextColor(
-                        R.id.widget_date,
-                        ContextCompat.getColor(context, R.color.custom_subtext_dark)
-                    )
-                }
-                CustomSurface.LIGHT -> {
-                    views.setInt(
-                        android.R.id.background,
-                        "setBackgroundResource",
-                        R.drawable.bg_widget_custom_light
-                    )
-                    views.setTextColor(
-                        R.id.widget_time,
-                        ContextCompat.getColor(context, R.color.custom_text_light)
-                    )
-                    views.setTextColor(
-                        R.id.widget_date,
-                        ContextCompat.getColor(context, R.color.custom_subtext_light)
-                    )
-                }
-                CustomSurface.CLEAR -> {
-                    views.setInt(
-                        android.R.id.background,
-                        "setBackgroundResource",
-                        R.drawable.bg_widget_clear
-                    )
-                    views.setTextColor(
-                        R.id.widget_time,
-                        ContextCompat.getColor(context, R.color.ios_text)
-                    )
-                    views.setTextColor(
-                        R.id.widget_date,
-                        ContextCompat.getColor(context, R.color.ios_subtext)
-                    )
-                }
-            }
-        }
-
-        private fun createClickIntent(context: Context, appWidgetId: Int): PendingIntent {
-            val clockIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            val launchIntent = if (clockIntent.resolveActivity(context.packageManager) != null) {
-                clockIntent
-            } else {
-                Intent(context, MainActivity::class.java).apply {
+            val launchIntent: Intent = when (config.tapAction) {
+                TapAction.TECH_DOSE -> Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
+                TapAction.CUSTOM_APP -> {
+                    val pkg = config.tapPackage
+                    val custom = if (pkg.isNotBlank()) {
+                        context.packageManager.getLaunchIntentForPackage(pkg)
+                    } else null
+                    custom?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                        ?: fallbackClockIntent(context)
+                }
+                TapAction.CLOCK -> fallbackClockIntent(context)
+                TapAction.NONE -> return null
             }
+
             return PendingIntent.getActivity(
                 context,
                 appWidgetId,
@@ -251,5 +311,25 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
+
+        private fun fallbackClockIntent(context: Context): Intent {
+            val clockIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            return if (clockIntent.resolveActivity(context.packageManager) != null) {
+                clockIntent
+            } else {
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+            }
+        }
+
+        private fun dpToPx(context: Context, dp: Int): Int =
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                dp.toFloat(),
+                context.resources.displayMetrics
+            ).toInt()
     }
 }

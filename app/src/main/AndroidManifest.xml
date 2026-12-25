@@ -6,6 +6,10 @@
             <action android:name="android.intent.action.SHOW_ALARMS" />
         </intent>
         <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
@@ -31,7 +35,8 @@
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"
-            android:label="@string/customize_widget">
+            android:label="@string/customize_widget"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
