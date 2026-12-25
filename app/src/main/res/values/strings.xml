@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App identity -->
+    <string name="app_name">Tech Dose</string>
+    <string name="brand_handle">@TechDoseEG</string>
+    <string name="brand_tagline">Curated Android widgets &amp; tools by TechDoseEG</string>
+    <string name="facebook_url">https://www.facebook.com/TechDoseEG</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_clocks">Clocks</string>
+    <string name="nav_about">More</string>
+
+    <!-- Sections -->
+    <string name="section_clocks_title">Clock Widgets</string>
+    <string name="section_clocks_subtitle">5 handcrafted styles ready for your home screen</string>
+    <string name="section_clocks_badge">LIVE · 5</string>
+    <string name="section_upcoming_title">More Sections Coming Soon</string>
+    <string name="section_battery_title">System &amp; Battery</string>
+    <string name="section_battery_desc">Minimal battery, RAM &amp; storage pills</string>
+    <string name="section_tools_title">Quick Tools</string>
+    <string name="section_tools_desc">Speed shortcuts &amp; tech utilities</string>
+    <string name="section_walls_title">Wallpapers &amp; Setups</string>
+    <string name="section_walls_desc">Matched wallpapers curated for each widget</string>
+    <string name="badge_soon">SOON</string>
+    <string name="open_clocks">Explore Clocks</string>
+
+    <!-- 5 Widget Labels & Descriptions -->
+    <string name="widget_simple_label">Tech Dose · Simple</string>
+    <string name="widget_simple_name">Simple</string>
+    <string name="widget_simple_desc">Clean minimalist digital clock with adaptive light &amp; dark surface.</string>
+
+    <string name="widget_nothing_label">Tech Dose · Nothing</string>
+    <string name="widget_nothing_name">Nothing Style</string>
+    <string name="widget_nothing_desc">Matte black dot-matrix aesthetic with signature red accent.</string>
+
+    <string name="widget_material_label">Tech Dose · Material You</string>
+    <string name="widget_material_name">Material You</string>
+    <string name="widget_material_desc">Dynamic wallpaper-matched colors on Android 12+ with bold pill geometry.</string>
+
+    <string name="widget_ios_label">Tech Dose · iOS</string>
+    <string name="widget_ios_name">iOS Style</string>
+    <string name="widget_ios_desc">Frosted glass card with crisp date stacked above bold rounded time.</string>
+
+    <string name="widget_custom_label">Tech Dose · My Style</string>
+    <string name="widget_custom_name">My Own Style</string>
+    <string name="widget_custom_desc">Tech Dose signature look — personalize label, accent color, and card style.</string>
+
+    <!-- Actions & Config -->
+    <string name="add_widget">Add</string>
+    <string name="customize_widget">Customize</string>
+    <string name="save_widget">Save Widget</string>
+    <string name="pin_requested">Follow the prompt to place your widget.</string>
+    <string name="pin_not_supported">Long-press your home screen → Widgets → Tech Dose to add it.</string>
+    <string name="time_format_label">Time Format</string>
+    <string name="format_system">Auto</string>
+    <string name="format_12h">12h</string>
+    <string name="format_24h">24h</string>
+    <string name="show_date">Show date</string>
+    <string name="show_seconds">Show seconds</string>
+    <string name="surface_label">Card Appearance</string>
+    <string name="surface_dark">Dark</string>
+    <string name="surface_light">Light</string>
+    <string name="surface_clear">Clear</string>
+    <string name="custom_accent_label">Accent Color (My Style)</string>
+    <string name="custom_tag_label">Signature Tag</string>
+    <string name="custom_tag_default">TECH DOSE</string>
+    <string name="custom_tag_hint">e.g. TECH DOSE, CAIRO, FOCUS</string>
+
+    <!-- About / More Tab -->
+    <string name="placed_widgets_title">Placed Widgets</string>
+    <string name="placed_widgets_empty">No Tech Dose widgets placed yet. Add one from the Clocks tab!</string>
+    <string name="follow_facebook">Follow TechDoseEG on Facebook</string>
+    <string name="about_card_title">About Tech Dose</string>
+    <string name="about_card_body">Built for the TechDoseEG community. New widget packs and utility sections will be added inside this app over time.</string>
+    <string name="version_label">Version 1.0.0 · TechDoseEG</string>
+    <string name="how_to_add_title">How to add manually</string>
+    <string name="how_to_add_body">Long-press an empty space on your home screen → Widgets → Tech Dose → pick any of the 5 clock styles.</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tech Dose App Palette (Dark mode) -->
+    <color name="app_bg">#080C14</color>
+    <color name="app_surface">#111826</color>
+    <color name="app_surface_elevated">#1A2336</color>
+    <color name="app_outline">#253047</color>
+    <color name="app_primary">#38BDF8</color>
+    <color name="app_primary_soft">#132A40</color>
+    <color name="app_on_primary">#04101E</color>
+    <color name="app_text_primary">#F1F5F9</color>
+    <color name="app_text_secondary">#94A3B8</color>
+    <color name="brand_cyan">#00D4FF</color>
+    <color name="brand_cyan_soft">#0E2E3B</color>
+
+    <!-- 1. Simple Widget (Dark mode adaptive) -->
+    <color name="simple_bg">#DF0F1522</color>
+    <color name="simple_stroke">#2EFFFFFF</color>
+    <color name="simple_text">#F8FAFC</color>
+    <color name="simple_subtext">#94A3B8</color>
+    <color name="simple_accent">#38BDF8</color>
+
+    <!-- 3. Material You Dark Fallback (API 26-30) -->
+    <color name="material_bg">#1E2B40</color>
+    <color name="material_pill_bg">#2E4262</color>
+    <color name="material_text">#DCE9FF</color>
+    <color name="material_subtext">#B7CBEB</color>
+    <color name="material_accent">#89B8FF</color>
+</resources>

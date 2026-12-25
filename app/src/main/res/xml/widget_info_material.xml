@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.techdoseeg.app.WidgetConfigActivity"
+    android:description="@string/widget_material_desc"
+    android:initialKeyguardLayout="@layout/widget_material"
+    android:initialLayout="@layout/widget_material"
+    android:minHeight="72dp"
+    android:minResizeHeight="64dp"
+    android:minResizeWidth="130dp"
+    android:minWidth="180dp"
+    android:previewLayout="@layout/widget_material"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable" />

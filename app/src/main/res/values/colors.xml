@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tech Dose App Palette (Dark-first modern tech aesthetic; light mode supported) -->
+    <color name="app_bg">#F3F6FB</color>
+    <color name="app_surface">#FFFFFF</color>
+    <color name="app_surface_elevated">#E8EEF7</color>
+    <color name="app_outline">#D3DCEB</color>
+    <color name="app_primary">#0284C7</color>
+    <color name="app_primary_soft">#E0F2FE</color>
+    <color name="app_on_primary">#FFFFFF</color>
+    <color name="app_text_primary">#0B1220</color>
+    <color name="app_text_secondary">#526075</color>
+    <color name="brand_cyan">#00B8D9</color>
+    <color name="brand_cyan_soft">#CCFBF1</color>
+
+    <!-- 1. Simple Widget (Light mode adaptive) -->
+    <color name="simple_bg">#EEF8FAFE</color>
+    <color name="simple_stroke">#260284C7</color>
+    <color name="simple_text">#0F172A</color>
+    <color name="simple_subtext">#475569</color>
+    <color name="simple_accent">#0284C7</color>
+
+    <!-- 2. Nothing Style Widget -->
+    <color name="nothing_bg">#F209090B</color>
+    <color name="nothing_stroke">#33FFFFFF</color>
+    <color name="nothing_dot_grid">#22FFFFFF</color>
+    <color name="nothing_text">#F4F4F5</color>
+    <color name="nothing_subtext">#A1A1AA</color>
+    <color name="nothing_red">#D71921</color>
+
+    <!-- 3. Material You Fallback (API 26-30; overridden by dynamic wallpaper colors on API 31+) -->
+    <color name="material_bg">#DDE9FA</color>
+    <color name="material_pill_bg">#B8D4F8</color>
+    <color name="material_text">#0D213F</color>
+    <color name="material_subtext">#27446E</color>
+    <color name="material_accent">#1D5FBF</color>
+
+    <!-- 4. iOS Glass Style Widget -->
+    <color name="ios_bg_top">#78FFFFFF</color>
+    <color name="ios_bg_bottom">#4AFFFFFF</color>
+    <color name="ios_stroke">#80FFFFFF</color>
+    <color name="ios_text">#FFFFFF</color>
+    <color name="ios_subtext">#E8F0FE</color>
+    <color name="ios_shadow">#66000000</color>
+
+    <!-- 5. My Own Style (Tech Dose Signature Default) -->
+    <color name="custom_bg_dark">#EB0A0F1A</color>
+    <color name="custom_stroke_dark">#4D00D4FF</color>
+    <color name="custom_bg_light">#F0F8FAFC</color>
+    <color name="custom_stroke_light">#4D0284C7</color>
+    <color name="custom_text_dark">#F8FAFC</color>
+    <color name="custom_subtext_dark">#94A3B8</color>
+    <color name="custom_text_light">#0F172A</color>
+    <color name="custom_subtext_light">#475569</color>
+
+    <!-- Accent presets for My Own Style -->
+    <color name="accent_cyan">#00D4FF</color>
+    <color name="accent_emerald">#10B981</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="accent_violet">#A855F7</color>
+    <color name="accent_rose">#F43F5E</color>
+
+    <!-- Launcher Icon -->
+    <color name="ic_launcher_bg">#080D18</color>
+</resources>
