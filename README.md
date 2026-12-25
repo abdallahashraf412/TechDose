@@ -2,30 +2,23 @@
 
 A modular, multi-section Android app built for the **TechDoseEG** Facebook community (`https://www.facebook.com/TechDoseEG`), featuring **5 interactive, deeply customizable home-screen clock widgets**.
 
-## What's New in v1.1.0
+## What's New in v1.2.0
 
-- **Interactive Tap Action (Open Any App)** — Choose what happens when you tap each clock widget:
-  - **System Clock** (Alarms view)
-  - **Tech Dose** app
-  - **Pick Any Installed App** — searchable list with real app icons (`MAIN`/`LAUNCHER` query configured for Android 11+)
-  - **Off** (disable tap)
-- **Font Picker (all 5 styles)** — Switch between **Auto**, **Light**, **Bold**, **Mono**, **Serif**, and **Tall (Condensed)** using `RemoteViews`-safe nested `TextClock` layouts.
-- **Card Style Picker (all 5 styles)** — Switch between **Auto**, **Dark**, **Light**, **Glass**, and **Clear** (transparent with readability shadows).
-- **Fit & Alignment (all 5 styles)** — Control **Fit & Size** (**Compact**, **Normal**, **Large**, **Fill**) and **Alignment** (**Left**, **Center**, **Right**).
-- **Accent Color** — Available on both **My Own Style** and **Nothing Style** (**Cyan**, **Mint**, **Gold**, **Violet**, **Rose**, **Red**).
-
-## The 5 Clock Widget Styles
-
-1. **Simple** — Clean minimalist digital clock with adaptive light/dark card.
-2. **Nothing Style** — Matte black pill card, monospace spaced digits, uppercase date row, and customizable red/accent dot badge.
-3. **Material You** — Expressive super-rounded container with pill date chip and **Android 12+ dynamic wallpaper colors**.
-4. **iOS Style** — Translucent frosted glassmorphism card with date stacked above bold time and soft shadows.
-5. **My Own Style** — Tech Dose signature widget with vertical accent bar, customizable tag (default: **`TECH DOSE`**), and full font/style/fit controls.
+- **Official Tech Dose Logo** — Applied across Android adaptive launcher icons, legacy mipmaps (`mdpi`–`xxxhdpi`), the Home header, and the About card.
+- **18 Clock Fonts (13 bundled Google Fonts + 5 system fonts + Auto)** — Previewed live in each button's own typeface:
+  - Pixel / Nothing style: **Pixel** (`Pixelify Sans`), **Dot** (`Silkscreen`), **Retro** (`VT323`)
+  - Futuristic / Tech: **Orbitron**, **Chakra** (`Chakra Petch`), **Audio** (`Audiowide`), **Tech** (`Share Tech Mono`), **Space** (`Space Grotesk`)
+  - Display / Lock Screen: **Bebas** (`Bebas Neue`), **Teko**, **Smooth** (`Righteous`), **Stencil** (`Black Ops One`), **Playfair** (`Playfair Display`)
+  - System: **Light**, **Bold**, **Mono**, **Serif**, **Tall**
+- **Manual Size & Fit Sliders** — Fine-tune directly with live `sp`/`dp` readouts (plus quick **Compact / Normal / Large / Fill** presets):
+  - **Clock Size** (`20 sp` – `96 sp`)
+  - **Date Size** (`8 sp` – `26 sp`)
+  - **Inner Padding** (`0 dp` – `36 dp`)
 
 ## Direct Downloads
 
 - **Latest Release**: https://github.com/abdallahashraf412/TechDose/releases
-- **v1.1.0 APK**: https://github.com/abdallahashraf412/TechDose/raw/main/releases/TechDose-v1.1.0.apk
+- **v1.2.0 APK**: https://github.com/abdallahashraf412/TechDose/raw/main/releases/TechDose-v1.2.0.apk
 
 ## Build From Source
 

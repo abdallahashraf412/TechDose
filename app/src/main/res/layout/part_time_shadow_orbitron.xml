@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="bottom"
+    android:orientation="horizontal">
+
+    <TextClock
+        android:id="@+id/widget_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/font_orbitron"
+        android:fontFeatureSettings="tnum"
+        android:fontVariationSettings="'wght' 700"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.02"
+        android:maxLines="1"
+        android:shadowColor="#80000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="8" 
+        android:textColor="@color/simple_text"
+        android:textSize="40sp" />
+
+    <TextClock
+        android:id="@+id/widget_ampm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginBottom="6dp"
+        android:fontFamily="@font/font_orbitron"
+        android:fontVariationSettings="'wght' 700"
+        android:format12Hour="a"
+        android:format24Hour=""
+        android:includeFontPadding="false"
+        android:letterSpacing="0.05"
+        android:maxLines="1"
+        android:shadowColor="#80000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="5" 
+        android:textAllCaps="true"
+        android:textColor="@color/simple_accent"
+        android:textSize="11sp" />
+</LinearLayout>

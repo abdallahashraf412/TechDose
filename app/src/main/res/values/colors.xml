@@ -61,5 +61,5 @@
     <color name="accent_rose">#F43F5E</color>
 
     <!-- Launcher Icon -->
-    <color name="ic_launcher_bg">#080D18</color>
+    <color name="ic_launcher_bg">#000000</color>
 </resources>

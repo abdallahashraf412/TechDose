@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <include layout="@layout/part_time_shadow_condensed" />
+            <include layout="@layout/part_time_shadow_bebas" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

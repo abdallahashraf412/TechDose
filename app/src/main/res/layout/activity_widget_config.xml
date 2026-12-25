@@ -161,73 +161,11 @@
                     android:layout_height="wrap_content"
                     android:scrollbars="none">
 
-                    <com.google.android.material.button.MaterialButtonToggleGroup
-                        android:id="@+id/toggle_font"
+                    <LinearLayout
+                        android:id="@+id/font_chips_container"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:selectionRequired="true"
-                        app:singleSelection="true">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_default"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_default"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_light"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_light"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_bold"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_bold"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_mono"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_mono"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_serif"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_serif"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_font_condensed"
-                            style="?attr/materialButtonOutlinedStyle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:minWidth="62dp"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/font_condensed"
-                            android:textSize="12sp" />
-                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                        android:orientation="horizontal" />
                 </HorizontalScrollView>
 
                 <!-- Card Style / Surface -->
@@ -361,6 +299,108 @@
                         android:text="@string/fit_fill"
                         android:textSize="11sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <!-- Manual Clock Size Slider -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/clock_size_label"
+                        android:textColor="@color/app_text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/value_clock_size"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="48 sp"
+                        android:textColor="@color/app_primary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_clock_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:value="48"
+                    android:valueFrom="20"
+                    android:valueTo="96" />
+
+                <!-- Manual Date Size Slider -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/date_size_label"
+                        android:textColor="@color/app_text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/value_date_size"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="13 sp"
+                        android:textColor="@color/app_primary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_date_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:value="13"
+                    android:valueFrom="8"
+                    android:valueTo="26" />
+
+                <!-- Manual Inner Padding Slider -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/padding_label"
+                        android:textColor="@color/app_text_primary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/value_padding"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="16 dp"
+                        android:textColor="@color/app_primary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/slider_padding"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="2"
+                    android:value="16"
+                    android:valueFrom="0"
+                    android:valueTo="36" />
 
                 <!-- Alignment -->
                 <TextView

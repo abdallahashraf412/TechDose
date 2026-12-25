@@ -128,7 +128,7 @@ class MainActivity : AppCompatActivity() {
             val config = WidgetPrefs.loadForWidget(this, widgetId, style)
             row.findViewById<TextView>(R.id.item_title).text = getString(style.nameRes)
             row.findViewById<TextView>(R.id.item_summary).text =
-                "${getString(config.timeFormat.labelRes)} · ${getString(config.fit.labelRes)} · ${config.tapSummary(this)}"
+                "${getString(config.timeFormat.labelRes)} · ${config.clockSizeSp}sp · ${config.tapSummary(this)}"
             row.setOnClickListener {
                 startActivity(
                     Intent(this, WidgetConfigActivity::class.java).apply {

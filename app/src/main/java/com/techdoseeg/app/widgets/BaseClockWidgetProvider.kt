@@ -87,9 +87,9 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
             val resolvedColors = resolveColors(context, style, config)
             applySurfaceBackground(rootViews, style, config.surface)
 
-            // Apply Fit padding & Alignment gravity
-            val padH = dpToPx(context, config.fit.padHDp)
-            val padV = dpToPx(context, config.fit.padVDp)
+            // Apply manual Fit padding & Alignment gravity
+            val padH = dpToPx(context, config.paddingDp)
+            val padV = dpToPx(context, (config.paddingDp * 0.65f).toInt())
             rootViews.setViewPadding(R.id.widget_content, padH, padV, padH, padV)
 
             val gravity = when (config.align) {
@@ -99,17 +99,14 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
             }
             rootViews.setInt(R.id.widget_content, "setGravity", gravity)
 
-            // Compute responsive typography scaled by user's Fit choice
-            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(appWidgetId)
-            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220)
-            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96)
-            val baseTimeSp = computeBaseTimeSp(style, config, minWidthDp, minHeightDp)
-            val finalTimeSp = (baseTimeSp * config.fit.scale).coerceIn(18f, 84f)
-            val finalDateSp = (12.5f * (0.85f + (config.fit.scale - 0.8f) * 0.45f)).coerceIn(9.5f, 18f)
-            val finalAmPmSp = (12.5f * (0.85f + (config.fit.scale - 0.8f) * 0.45f)).coerceIn(9.5f, 18f)
+            // Apply manual Clock & Date sizes balanced by selected font's optical scale
+            val resolvedFont = config.font.resolveFor(style)
+            val secFactor = if (config.showSeconds) 0.74f else 1.0f
+            val finalTimeSp = (config.clockSizeSp * resolvedFont.sizeScale * secFactor).coerceIn(16f, 96f)
+            val finalDateSp = config.dateSizeSp.toFloat().coerceIn(8f, 28f)
+            val finalAmPmSp = (finalDateSp * 0.96f).coerceIn(8f, 20f)
 
             // Build nested font part RemoteViews and swap into widget_time_slot
-            val resolvedFont = config.font.resolveFor(style)
             val partLayout = if (useShadow) resolvedFont.shadowPartLayoutRes else resolvedFont.partLayoutRes
             val timeViews = RemoteViews(context.packageName, partLayout)
 
@@ -259,26 +256,6 @@ abstract class BaseClockWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_ampm, View.GONE)
                 }
             }
-        }
-
-        private fun computeBaseTimeSp(
-            style: WidgetStyle,
-            config: WidgetConfig,
-            minWidthDp: Int,
-            minHeightDp: Int
-        ): Float {
-            val isNarrow = minWidthDp < 170
-            val isShort = minHeightDp < 68
-            val isTall = minHeightDp >= 140
-            val font = config.font.resolveFor(style)
-            val monoAdjust = if (font == WidgetFont.MONO) -6f else 0f
-
-            val base = when {
-                isNarrow || isShort -> if (config.showSeconds) 24f else 33f
-                isTall -> if (config.showSeconds) 42f else 56f
-                else -> if (config.showSeconds) 34f else 48f
-            }
-            return (base + monoAdjust).coerceAtLeast(20f)
         }
 
         private fun createClickIntent(

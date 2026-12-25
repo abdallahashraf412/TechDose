@@ -48,7 +48,7 @@
                 android:layout_marginTop="2dp"
                 android:orientation="horizontal">
 
-                <include layout="@layout/part_time_bold" />
+                <include layout="@layout/part_time_chakra" />
             </LinearLayout>
 
             <TextClock

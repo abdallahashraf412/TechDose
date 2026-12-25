@@ -14,7 +14,7 @@
     <!-- Sections -->
     <string name="section_clocks_title">Clock Widgets</string>
     <string name="section_clocks_subtitle">5 interactive styles · pick any app to open on tap</string>
-    <string name="section_clocks_badge">LIVE · v1.1</string>
+    <string name="section_clocks_badge">LIVE · v1.2</string>
     <string name="section_upcoming_title">More Sections Coming Soon</string>
     <string name="section_battery_title">System &amp; Battery</string>
     <string name="section_battery_desc">Minimal battery, RAM &amp; storage pills</string>
@@ -78,13 +78,26 @@
     <string name="pick_app_empty">No matching apps found</string>
 
     <!-- Font Customization -->
-    <string name="font_label">Font</string>
+    <string name="font_label">Font (18 Styles)</string>
     <string name="font_default">Auto</string>
     <string name="font_light">Light</string>
     <string name="font_bold">Bold</string>
     <string name="font_mono">Mono</string>
     <string name="font_serif">Serif</string>
     <string name="font_condensed">Tall</string>
+    <string name="font_pixelify">Pixel</string>
+    <string name="font_silkscreen">Dot</string>
+    <string name="font_vt323">Retro</string>
+    <string name="font_orbitron">Orbitron</string>
+    <string name="font_chakra">Chakra</string>
+    <string name="font_audiowide">Audio</string>
+    <string name="font_sharetech">Tech</string>
+    <string name="font_space">Space</string>
+    <string name="font_bebas">Bebas</string>
+    <string name="font_teko">Teko</string>
+    <string name="font_righteous">Smooth</string>
+    <string name="font_blackops">Stencil</string>
+    <string name="font_playfair">Playfair</string>
 
     <!-- Style / Surface Customization -->
     <string name="surface_label">Card Style</string>
@@ -94,12 +107,15 @@
     <string name="surface_glass">Glass</string>
     <string name="surface_clear">Clear</string>
 
-    <!-- Fit & Alignment Customization -->
-    <string name="fit_label">Fit &amp; Size</string>
+    <!-- Fit, Manual Size & Alignment Customization -->
+    <string name="fit_label">Fit Presets &amp; Manual Size</string>
     <string name="fit_compact">Compact</string>
     <string name="fit_normal">Normal</string>
     <string name="fit_large">Large</string>
     <string name="fit_fill">Fill</string>
+    <string name="clock_size_label">Clock Size</string>
+    <string name="date_size_label">Date Size</string>
+    <string name="padding_label">Inner Padding</string>
     <string name="align_label">Alignment</string>
     <string name="align_left">Left</string>
     <string name="align_center">Center</string>
@@ -117,7 +133,7 @@
     <string name="follow_facebook">Follow TechDoseEG on Facebook</string>
     <string name="about_card_title">About Tech Dose</string>
     <string name="about_card_body">Built for the TechDoseEG community. New widget packs and utility sections will be added inside this app over time.</string>
-    <string name="version_label">Version 1.1.0 · TechDoseEG</string>
+    <string name="version_label">Version 1.2.0 · TechDoseEG</string>
     <string name="how_to_add_title">How to add manually</string>
     <string name="how_to_add_body">Long-press an empty space on your home screen → Widgets → Tech Dose → pick any of the 5 clock styles.</string>
 </resources>

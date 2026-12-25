@@ -2,27 +2,33 @@ package com.techdoseeg.app
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.techdoseeg.app.data.CardSurface
@@ -46,7 +52,11 @@ class WidgetConfigActivity : AppCompatActivity() {
     private lateinit var previewStage: FrameLayout
     private lateinit var tapSummary: TextView
     private lateinit var toggleTap: MaterialButtonToggleGroup
+    private lateinit var fontContainer: LinearLayout
     private var suppressTapListener = false
+    private var suppressSliderListener = false
+
+    private val fontButtons = linkedMapOf<WidgetFont, MaterialButton>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,30 +102,22 @@ class WidgetConfigActivity : AppCompatActivity() {
                     config = config.copy(tapAction = TapAction.TECH_DOSE, tapPackage = "", tapLabel = "")
                     tapSummary.text = config.tapSummary(this)
                 }
-                R.id.btn_tap_custom -> {
-                    openAppPickerDialog()
-                }
+                R.id.btn_tap_custom -> openAppPickerDialog()
                 R.id.btn_tap_none -> {
                     config = config.copy(tapAction = TapAction.NONE, tapPackage = "", tapLabel = "")
                     tapSummary.text = config.tapSummary(this)
                 }
             }
         }
-        // Allow re-tapping "Pick App…" even if already selected to swap apps
         findViewById<MaterialButton>(R.id.btn_tap_custom).setOnClickListener {
             if (config.tapAction == TapAction.CUSTOM_APP) {
                 openAppPickerDialog()
             }
         }
 
-        // 2. Font selector (all 5 styles)
-        val toggleFont = findViewById<MaterialButtonToggleGroup>(R.id.toggle_font)
-        toggleFont.check(fontBtnId(config.font))
-        toggleFont.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            config = config.copy(font = fontFromBtnId(checkedId))
-            refreshPreview()
-        }
+        // 2. Dynamic 19-font picker (each button rendered in its own real typeface!)
+        fontContainer = findViewById(R.id.font_chips_container)
+        buildFontButtons()
 
         // 3. Card Style / Surface selector (all 5 styles)
         val toggleSurface = findViewById<MaterialButtonToggleGroup>(R.id.toggle_surface)
@@ -126,12 +128,64 @@ class WidgetConfigActivity : AppCompatActivity() {
             refreshPreview()
         }
 
-        // 4. Fit & Size selector (all 5 styles)
+        // 4. Fit Presets + Manual Sliders (Clock Size, Date Size, Inner Padding)
+        val sliderClock = findViewById<Slider>(R.id.slider_clock_size)
+        val sliderDate = findViewById<Slider>(R.id.slider_date_size)
+        val sliderPad = findViewById<Slider>(R.id.slider_padding)
+        val valClock = findViewById<TextView>(R.id.value_clock_size)
+        val valDate = findViewById<TextView>(R.id.value_date_size)
+        val valPad = findViewById<TextView>(R.id.value_padding)
         val toggleFit = findViewById<MaterialButtonToggleGroup>(R.id.toggle_fit)
-        toggleFit.check(fitBtnId(config.fit))
+
+        fun syncSlidersFromConfig() {
+            suppressSliderListener = true
+            sliderClock.value = config.clockSizeSp.toFloat().coerceIn(20f, 96f)
+            sliderDate.value = config.dateSizeSp.toFloat().coerceIn(8f, 26f)
+            sliderPad.value = config.paddingDp.toFloat().coerceIn(0f, 36f)
+            valClock.text = "${config.clockSizeSp} sp"
+            valDate.text = "${config.dateSizeSp} sp"
+            valPad.text = "${config.paddingDp} dp"
+            suppressSliderListener = false
+        }
+
+        syncSlidersFromConfig()
+
         toggleFit.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
-            config = config.copy(fit = fitFromBtnId(checkedId))
+            val preset = fitFromBtnId(checkedId)
+            config = config.copy(
+                clockSizeSp = preset.clockSp,
+                dateSizeSp = preset.dateSp,
+                paddingDp = preset.paddingDp
+            )
+            syncSlidersFromConfig()
+            refreshPreview()
+        }
+
+        sliderClock.addOnChangeListener { _, value, fromUser ->
+            if (suppressSliderListener || !fromUser) return@addOnChangeListener
+            val sp = value.toInt()
+            config = config.copy(clockSizeSp = sp)
+            valClock.text = "$sp sp"
+            toggleFit.clearChecked()
+            refreshPreview()
+        }
+
+        sliderDate.addOnChangeListener { _, value, fromUser ->
+            if (suppressSliderListener || !fromUser) return@addOnChangeListener
+            val sp = value.toInt()
+            config = config.copy(dateSizeSp = sp)
+            valDate.text = "$sp sp"
+            toggleFit.clearChecked()
+            refreshPreview()
+        }
+
+        sliderPad.addOnChangeListener { _, value, fromUser ->
+            if (suppressSliderListener || !fromUser) return@addOnChangeListener
+            val dp = value.toInt()
+            config = config.copy(paddingDp = dp)
+            valPad.text = "$dp dp"
+            toggleFit.clearChecked()
             refreshPreview()
         }
 
@@ -214,6 +268,78 @@ class WidgetConfigActivity : AppCompatActivity() {
         }
     }
 
+    private fun buildFontButtons() {
+        fontContainer.removeAllViews()
+        fontButtons.clear()
+        val marginEnd = dpToPx(6)
+        val padH = dpToPx(12)
+
+        WidgetFont.entries.forEach { font ->
+            val btn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+            btn.text = getString(font.labelRes)
+            btn.textSize = 12f
+            btn.isAllCaps = false
+            btn.insetTop = 0
+            btn.insetBottom = 0
+            btn.minWidth = 0
+            btn.minimumWidth = 0
+            btn.setPadding(padH, 0, padH, 0)
+            btn.cornerRadius = dpToPx(12)
+            btn.typeface = resolvePreviewTypeface(font)
+            btn.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dpToPx(40)
+            ).apply {
+                this.marginEnd = marginEnd
+            }
+            btn.setOnClickListener {
+                config = config.copy(font = font)
+                syncFontButtonSelection()
+                refreshPreview()
+            }
+            fontButtons[font] = btn
+            fontContainer.addView(btn)
+        }
+        syncFontButtonSelection()
+    }
+
+    private fun syncFontButtonSelection() {
+        val primary = ContextCompat.getColor(this, R.color.app_primary)
+        val onPrimary = ContextCompat.getColor(this, R.color.app_on_primary)
+        val textPrimary = ContextCompat.getColor(this, R.color.app_text_primary)
+        val outline = ContextCompat.getColor(this, R.color.app_outline)
+
+        fontButtons.forEach { (font, btn) ->
+            val selected = font == config.font
+            if (selected) {
+                btn.setBackgroundColor(primary)
+                btn.setTextColor(onPrimary)
+                btn.strokeWidth = 0
+            } else {
+                btn.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                btn.setTextColor(textPrimary)
+                btn.strokeWidth = dpToPx(1)
+                btn.strokeColor = android.content.res.ColorStateList.valueOf(outline)
+            }
+        }
+    }
+
+    private fun resolvePreviewTypeface(font: WidgetFont): Typeface {
+        val resolved = font.resolveFor(style)
+        val resId = resolved.fontResId
+        if (resId != null) {
+            return ResourcesCompat.getFont(this, resId) ?: Typeface.DEFAULT
+        }
+        return when (resolved) {
+            WidgetFont.LIGHT -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+            WidgetFont.BOLD -> Typeface.create("sans-serif-black", Typeface.NORMAL)
+            WidgetFont.MONO -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            WidgetFont.SERIF -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+            WidgetFont.CONDENSED -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            else -> Typeface.DEFAULT
+        }
+    }
+
     private fun syncTapUI() {
         suppressTapListener = true
         toggleTap.check(tapBtnId(config.tapAction))
@@ -251,7 +377,7 @@ class WidgetConfigActivity : AppCompatActivity() {
             val apps = resolved
                 .mapNotNull { info ->
                     val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
-                    val label = info.loadLabel(pm)?.toString().orEmpty().ifBlank { pkg }
+                    val label = info.loadLabel(pm).toString().ifBlank { pkg }
                     val icon = info.loadIcon(pm)
                     AppEntry(label, pkg, icon)
                 }
@@ -341,6 +467,13 @@ class WidgetConfigActivity : AppCompatActivity() {
         WidgetPreviewHelper.bindPreview(this, previewStage, style, config, compact = false)
     }
 
+    private fun dpToPx(dp: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            dp.toFloat(),
+            resources.displayMetrics
+        ).toInt()
+
     private fun applyInsets(root: View) {
         val l = root.paddingLeft
         val t = root.paddingTop
@@ -360,24 +493,6 @@ class WidgetConfigActivity : AppCompatActivity() {
         TapAction.NONE -> R.id.btn_tap_none
     }
 
-    private fun fontBtnId(f: WidgetFont) = when (f) {
-        WidgetFont.DEFAULT -> R.id.btn_font_default
-        WidgetFont.LIGHT -> R.id.btn_font_light
-        WidgetFont.BOLD -> R.id.btn_font_bold
-        WidgetFont.MONO -> R.id.btn_font_mono
-        WidgetFont.SERIF -> R.id.btn_font_serif
-        WidgetFont.CONDENSED -> R.id.btn_font_condensed
-    }
-
-    private fun fontFromBtnId(id: Int) = when (id) {
-        R.id.btn_font_light -> WidgetFont.LIGHT
-        R.id.btn_font_bold -> WidgetFont.BOLD
-        R.id.btn_font_mono -> WidgetFont.MONO
-        R.id.btn_font_serif -> WidgetFont.SERIF
-        R.id.btn_font_condensed -> WidgetFont.CONDENSED
-        else -> WidgetFont.DEFAULT
-    }
-
     private fun surfaceBtnId(s: CardSurface) = when (s) {
         CardSurface.DEFAULT -> R.id.btn_surface_default
         CardSurface.DARK -> R.id.btn_surface_dark
@@ -392,13 +507,6 @@ class WidgetConfigActivity : AppCompatActivity() {
         R.id.btn_surface_glass -> CardSurface.GLASS
         R.id.btn_surface_clear -> CardSurface.CLEAR
         else -> CardSurface.DEFAULT
-    }
-
-    private fun fitBtnId(f: WidgetFit) = when (f) {
-        WidgetFit.COMPACT -> R.id.btn_fit_compact
-        WidgetFit.NORMAL -> R.id.btn_fit_normal
-        WidgetFit.LARGE -> R.id.btn_fit_large
-        WidgetFit.FILL -> R.id.btn_fit_fill
     }
 
     private fun fitFromBtnId(id: Int) = when (id) {

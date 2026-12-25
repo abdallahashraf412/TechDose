@@ -55,10 +55,10 @@ object WidgetPreviewHelper {
         }
         widgetView.setBackgroundResource(bgRes)
 
-        // Apply Fit padding & Alignment gravity
+        // Apply manual Fit padding & Alignment gravity
         val content = widgetView.findViewById<LinearLayout>(R.id.widget_content)
-        val padH = dpToPx(context, config.fit.padHDp)
-        val padV = dpToPx(context, config.fit.padVDp)
+        val padH = dpToPx(context, config.paddingDp)
+        val padV = dpToPx(context, (config.paddingDp * 0.65f).toInt())
         content.setPadding(padH, padV, padH, padV)
         content.gravity = when (config.align) {
             WidgetAlign.LEFT -> Gravity.START or Gravity.CENTER_VERTICAL
@@ -160,16 +160,14 @@ object WidgetPreviewHelper {
             }
         }
 
-        val baseSp = if (config.showSeconds) {
-            if (compact) 30f else 33f
-        } else {
-            if (compact) 42f else 46f
-        }
-        val monoAdj = if (resolvedFont == WidgetFont.MONO) -6f else 0f
-        val finalTimeSp = ((baseSp + monoAdj) * config.fit.scale).coerceIn(18f, 68f)
-        val finalDateSp = (12f * (0.85f + (config.fit.scale - 0.8f) * 0.4f)).coerceIn(9.5f, 16f)
+        val previewScale = if (compact) 0.88f else 1.0f
+        val secFactor = if (config.showSeconds) 0.74f else 1.0f
+        val finalTimeSp = (config.clockSizeSp * resolvedFont.sizeScale * secFactor * previewScale).coerceIn(16f, 84f)
+        val finalDateSp = (config.dateSizeSp * previewScale).coerceIn(8f, 24f)
+        val finalAmPmSp = (finalDateSp * 0.96f).coerceIn(8f, 18f)
 
         timeClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, finalTimeSp)
+        ampmClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, finalAmPmSp)
         dateClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, finalDateSp)
         dateClock.visibility = if (config.showDate) View.VISIBLE else View.GONE
 
