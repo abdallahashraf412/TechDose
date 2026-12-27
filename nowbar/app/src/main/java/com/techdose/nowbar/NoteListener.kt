@@ -1,0 +1,40 @@
+package com.techdose.nowbar
+
+import android.app.Notification
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+
+data class Note(val key: String, val app: String, val title: String, val text: String)
+
+class NoteListener : NotificationListenerService() {
+    companion object {
+        @Volatile var latest: Note? = null
+    }
+
+    override fun onListenerConnected() {
+        latest = activeNotifications?.sortedBy { it.postTime }?.mapNotNull { toNote(it) }?.lastOrNull()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        toNote(sbn)?.let { latest = it }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (latest?.key == sbn.key) latest = null
+    }
+
+    private fun toNote(s: StatusBarNotification): Note? {
+        val n = s.notification
+        if (s.packageName == packageName || s.isOngoing) return null
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        if (n.category == Notification.CATEGORY_TRANSPORT) return null
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return null
+        val text = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+        val app = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(s.packageName, 0)).toString()
+        } catch (e: Exception) {
+            "إشعار"
+        }
+        return Note(s.key, app, title, text)
+    }
+}
