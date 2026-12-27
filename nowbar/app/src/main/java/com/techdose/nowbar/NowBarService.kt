@@ -3,6 +3,9 @@ package com.techdose.nowbar
 import android.accessibilityservice.AccessibilityService
 import android.app.Dialog
 import android.app.PendingIntent
+import android.hardware.display.DisplayManager
+import android.util.TypedValue
+import android.view.Display
 import android.os.Build
 import android.view.GestureDetector
 import android.view.Window
@@ -79,9 +82,28 @@ class NowBarService : AccessibilityService() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    // Measured from the lock screen: the flashlight and camera circles, as fractions of screen width.
+    private val screenWidth get() = resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
+    private val barWidth get() = (screenWidth * 0.55f).toInt()
+    private val barHeight get() = (screenWidth * 0.115f).toInt()
+    private val barBottom get() = (screenWidth * 0.145f).toInt() - barHeight / 2
+
+    // AOD reports a "doze" display state, not "on".
+    private fun screenFullyOn() =
+        getSystemService(PowerManager::class.java).isInteractive &&
+            getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)?.state == Display.STATE_ON
+
+    private val displays = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) {}
+        override fun onDisplayRemoved(id: Int) {}
+        override fun onDisplayChanged(id: Int) {
+            if (id == Display.DEFAULT_DISPLAY && !screenFullyOn()) dialog.dismiss()
+        }
+    }
+
     override fun onServiceConnected() {
-        title = label(16f, Color.WHITE)
-        sub = label(12f, Color.parseColor("#D9FFFFFF"))
+        title = label(13f, Color.WHITE)
+        sub = label(10f, Color.parseColor("#D9FFFFFF"))
         icon = ImageView(this)
         buttons = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val texts = LinearLayout(this).apply {
@@ -91,14 +113,16 @@ class NowBarService : AccessibilityService() {
         }
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(icon, LinearLayout.LayoutParams(dp(34), dp(34)))
+            addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
             addView(texts, LinearLayout.LayoutParams(0, WindowManager.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(12)
+                marginStart = dp(8)
             })
         }
         bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setPadding(dp(10), dp(4), dp(14), dp(4))
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = barHeight
             addView(row)
             addView(buttons)
         }
@@ -110,7 +134,8 @@ class NowBarService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
         })
-        if (getSystemService(PowerManager::class.java).isInteractive) handler.post(tick)
+        getSystemService(DisplayManager::class.java).registerDisplayListener(displays, handler)
+        handler.post(tick)
     }
 
     // A dialog window, so Android 12+ can blur what is behind the pill only.
@@ -130,23 +155,29 @@ class NowBarService : AccessibilityService() {
             getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
         // Without blur the glass needs to be darker so the text stays readable.
         val colors = if (blur) intArrayOf(0x55FFFFFF, 0x22FFFFFF, 0x33000000)
-        else intArrayOf(0xE6505058.toInt(), 0xE62A2A30.toInt(), 0xE61C1C22.toInt())
+        else intArrayOf(0x73FFFFFF, 0x59404048, 0x66202026)
         window.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-            cornerRadius = dp(34).toFloat()
+            cornerRadius = barHeight / 2f
             setStroke(dp(1), 0x80FFFFFF.toInt())
         })
         window.setElevation(0f)
         if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(30))
 
-        window.setLayout(dp(300), WindowManager.LayoutParams.WRAP_CONTENT)
+        window.setLayout(barWidth, WindowManager.LayoutParams.WRAP_CONTENT)
         window.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-        window.attributes = window.attributes.apply { y = dp(100) }
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        )
+        window.attributes = window.attributes.apply {
+            y = barBottom // from the real bottom edge of the screen
+            if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
+        }
     }
 
     // Only on the lock screen.
     private fun update() {
         val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (locked && !hidden) {
+        if (locked && !hidden && screenFullyOn()) {
             render()
             if (!dialog.isShowing) dialog.show()
         } else if (dialog.isShowing) {
@@ -163,6 +194,7 @@ class NowBarService : AccessibilityService() {
         handler.removeCallbacks(tick)
         if (added) {
             unregisterReceiver(screen)
+            getSystemService(DisplayManager::class.java).unregisterDisplayListener(displays)
             dialog.dismiss()
         }
         super.onDestroy()
@@ -172,7 +204,8 @@ class NowBarService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun label(size: Float, color: Int) = TextView(this).apply {
-        textSize = size
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, size) // fixed, so the pill keeps its height
+        includeFontPadding = false
         setTextColor(color)
         gravity = Gravity.CENTER
         maxLines = 1
@@ -335,10 +368,13 @@ class NowBarService : AccessibilityService() {
             if (expanded) actions.forEach { (text, run) ->
                 buttons.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
                     this.text = text
-                    textSize = 18f
+                    setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+                    setPadding(0, 0, 0, 0)
+                    minWidth = 0
+                    minimumWidth = 0
                     setTextColor(Color.WHITE)
                     setOnClickListener { run(); update() }
-                }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                }, LinearLayout.LayoutParams(0, dp(40), 1f))
             }
         }
     }
