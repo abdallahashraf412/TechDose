@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -21,7 +22,7 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
         }
         box.addView(TextView(this).apply {
-            text = "Now Bar\n\nاضغط على الشريط يفتح أو يقفل الأزرار\nاسحب يمين أو شمال يغير الصفحة\n"
+            text = "Now Bar\n\nبيظهر على شاشة القفل بس\nضغطة: تفتح التطبيق\nضغطة طويلة: الأزرار\nسحب يمين أو شمال: الصفحة اللي بعدها\nسحب لتحت: إخفاء\n"
             textSize = 18f
             gravity = Gravity.CENTER
         })
@@ -38,6 +39,12 @@ class MainActivity : Activity() {
         button("٣. الوصول للإشعارات والموسيقى") {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        val settings = getSharedPreferences("settings", MODE_PRIVATE)
+        box.addView(CheckBox(this).apply {
+            text = "إظهار محتوى الإشعارات على شاشة القفل"
+            isChecked = settings.getBoolean("content", false)
+            setOnCheckedChangeListener { _, on -> settings.edit().putBoolean("content", on).apply() }
+        })
         setContentView(box)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }

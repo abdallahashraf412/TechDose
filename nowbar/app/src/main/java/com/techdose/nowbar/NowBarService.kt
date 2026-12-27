@@ -1,6 +1,12 @@
 package com.techdose.nowbar
 
 import android.accessibilityservice.AccessibilityService
+import android.app.Dialog
+import android.app.PendingIntent
+import android.os.Build
+import android.view.GestureDetector
+import android.view.Window
+import android.widget.ImageView
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -45,12 +51,16 @@ class NowBarService : AccessibilityService() {
     private var shownButtons = ""
     private var lastNote: String? = null
     private var wasPlaying = false
+    private lateinit var dialog: Dialog
+    private lateinit var icon: ImageView
+    private var shownIcon: String? = null
+    private var hidden = false // swiped away until the screen turns on again
     private var added = false
 
     private val tick = object : Runnable {
         override fun run() {
-            render()
-            handler.postDelayed(this, 500)
+            update()
+            handler.postDelayed(this, 300)
         }
     }
 
@@ -58,7 +68,12 @@ class NowBarService : AccessibilityService() {
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             handler.removeCallbacks(tick)
-            if (i.action == Intent.ACTION_SCREEN_ON) handler.post(tick)
+            if (i.action == Intent.ACTION_SCREEN_ON) {
+                hidden = false
+                handler.post(tick)
+            } else {
+                dialog.dismiss()
+            }
         }
     }
 
@@ -66,30 +81,29 @@ class NowBarService : AccessibilityService() {
 
     override fun onServiceConnected() {
         title = label(16f, Color.WHITE)
-        sub = label(12f, Color.LTGRAY)
+        sub = label(12f, Color.parseColor("#D9FFFFFF"))
+        icon = ImageView(this)
         buttons = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        bar = LinearLayout(this).apply {
+        val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(10), dp(20), dp(10))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#F21C1C1E"))
-                cornerRadius = dp(32).toFloat()
-            }
             addView(title)
             addView(sub)
+        }
+        val row = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(icon, LinearLayout.LayoutParams(dp(34), dp(34)))
+            addView(texts, LinearLayout.LayoutParams(0, WindowManager.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(12)
+            })
+        }
+        bar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            addView(row)
             addView(buttons)
         }
         gestures()
-
-        val lp = WindowManager.LayoutParams(
-            dp(280), WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
-        )
-        lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        lp.y = dp(90)
-        getSystemService(WindowManager::class.java).addView(bar, lp)
+        buildWindow()
         added = true
 
         registerReceiver(screen, IntentFilter().apply {
@@ -99,11 +113,57 @@ class NowBarService : AccessibilityService() {
         if (getSystemService(PowerManager::class.java).isInteractive) handler.post(tick)
     }
 
+    // A dialog window, so Android 12+ can blur what is behind the pill only.
+    private fun buildWindow() {
+        dialog = Dialog(this, android.R.style.Theme_DeviceDefault_Dialog)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(bar)
+        dialog.setCanceledOnTouchOutside(false)
+        val window = dialog.window!!
+        window.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        )
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+
+        val blur = Build.VERSION.SDK_INT >= 31 &&
+            getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+        // Without blur the glass needs to be darker so the text stays readable.
+        val colors = if (blur) intArrayOf(0x55FFFFFF, 0x22FFFFFF, 0x33000000)
+        else intArrayOf(0xE6505058.toInt(), 0xE62A2A30.toInt(), 0xE61C1C22.toInt())
+        window.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = dp(34).toFloat()
+            setStroke(dp(1), 0x80FFFFFF.toInt())
+        })
+        window.setElevation(0f)
+        if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(30))
+
+        window.setLayout(dp(300), WindowManager.LayoutParams.WRAP_CONTENT)
+        window.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        window.attributes = window.attributes.apply { y = dp(100) }
+    }
+
+    // Only on the lock screen.
+    private fun update() {
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (locked && !hidden) {
+            render()
+            if (!dialog.isShowing) dialog.show()
+        } else if (dialog.isShowing) {
+            dialog.dismiss()
+        }
+    }
+
+    private fun hide() {
+        hidden = true
+        dialog.dismiss()
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         if (added) {
             unregisterReceiver(screen)
-            getSystemService(WindowManager::class.java).removeView(bar)
+            dialog.dismiss()
         }
         super.onDestroy()
     }
@@ -119,25 +179,63 @@ class NowBarService : AccessibilityService() {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    // Tap: open or close. Swipe sideways: change page.
+    // Tap: open the app. Long press: controls. Swipe sideways: next page. Swipe down: hide.
     private fun gestures() {
-        var x = 0f
-        bar.setOnTouchListener { v: View, e: MotionEvent ->
-            if (e.action == MotionEvent.ACTION_DOWN) x = e.rawX
-            if (e.action == MotionEvent.ACTION_UP) {
-                val dx = e.rawX - x
-                if (abs(dx) > dp(50)) {
-                    val all = pages()
-                    val step = if (dx < 0) 1 else all.size - 1
-                    page = all[(all.indexOf(page).coerceAtLeast(0) + step) % all.size]
-                } else {
-                    expanded = !expanded
-                    v.performClick()
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                when (page) {
+                    Page.MUSIC -> openMusic()
+                    Page.NOTE -> openNote()
+                    else -> toggle()
                 }
-                render()
+                return true
             }
-            true
+
+            override fun onLongPress(e: MotionEvent) = toggle()
+
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (abs(vx) > abs(vy)) {
+                    val all = pages()
+                    val step = if (vx < 0) 1 else all.size - 1
+                    page = all[(all.indexOf(page).coerceAtLeast(0) + step) % all.size]
+                    render()
+                } else if (vy > 0) {
+                    hide()
+                }
+                return true
+            }
+        })
+        bar.setOnTouchListener { _: View, e: MotionEvent -> detector.onTouchEvent(e) }
+    }
+
+    private fun toggle() {
+        expanded = !expanded
+        render()
+    }
+
+    private fun openMusic() {
+        val music = media() ?: return
+        open(music.sessionActivity ?: launcher(music.packageName))
+    }
+
+    private fun openNote() {
+        val note = NoteListener.latest ?: return
+        open(note.open ?: launcher(note.pkg))
+        NoteListener.latest = null
+    }
+
+    private fun launcher(pkg: String): PendingIntent? =
+        packageManager.getLaunchIntentForPackage(pkg)?.let {
+            PendingIntent.getActivity(this, 2, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
+
+    private fun open(target: PendingIntent?) {
+        if (target == null) return
+        OpenActivity.target = target
+        startActivity(Intent(this, OpenActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        hide() // so it does not cover the PIN pad
     }
 
     private fun media(): MediaController? = try {
@@ -170,6 +268,18 @@ class NowBarService : AccessibilityService() {
         if (page !in pages()) page = Page.CLOCK
 
         var actions = listOf<Pair<String, () -> Unit>>()
+        val source = when (page) {
+            Page.MUSIC -> music?.packageName
+            Page.NOTE -> note?.pkg
+            else -> null
+        } ?: packageName
+        if (source != shownIcon) {
+            shownIcon = source
+            icon.setImageDrawable(
+                try { packageManager.getApplicationIcon(source) }
+                catch (e: Exception) { getDrawable(R.mipmap.ic_launcher) }
+            )
+        }
         when (page) {
             Page.CLOCK -> {
                 val battery = getSystemService(BatteryManager::class.java)
@@ -209,10 +319,10 @@ class NowBarService : AccessibilityService() {
                 )
             }
             Page.NOTE -> {
-                // Keep message contents private on the lock screen.
-                val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
-                title.text = if (locked) note?.app else note?.title
-                sub.text = if (locked) "إشعار جديد" else note?.text
+                // Message contents stay private unless the user turned them on.
+                val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", false)
+                title.text = if (show) note?.title else note?.app
+                sub.text = if (show) note?.text else "إشعار جديد"
                 actions = listOf("✕" to { NoteListener.latest = null })
             }
         }
@@ -227,7 +337,7 @@ class NowBarService : AccessibilityService() {
                     this.text = text
                     textSize = 18f
                     setTextColor(Color.WHITE)
-                    setOnClickListener { run(); render() }
+                    setOnClickListener { run(); update() }
                 }, LinearLayout.LayoutParams(0, dp(48), 1f))
             }
         }
