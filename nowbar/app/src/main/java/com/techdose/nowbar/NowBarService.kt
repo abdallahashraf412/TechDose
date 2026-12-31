@@ -55,6 +55,7 @@ class NowBarService : AccessibilityService() {
     private var lastNote: String? = null
     private var wasPlaying = false
     private lateinit var dialog: Dialog
+    private lateinit var glass: GradientDrawable
     private lateinit var icon: ImageView
     private var shownIcon: String? = null
     private var hidden = false // swiped away until the screen turns on again
@@ -84,8 +85,10 @@ class NowBarService : AccessibilityService() {
 
     // Measured from the lock screen: the flashlight and camera circles, as fractions of screen width.
     private val screenWidth get() = resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
-    private val barWidth get() = (screenWidth * 0.80f).toInt()
-    private val barHeight get() = (screenWidth * 0.115f).toInt()
+    private fun percent(key: String, def: Int) =
+        screenWidth * getSharedPreferences("settings", Context.MODE_PRIVATE).getInt(key, def) / 100
+    private val barWidth get() = percent("width", 40)
+    private val barHeight get() = percent("height", 17)
     // Height above the bottom edge, adjustable in the app so it clears the fingerprint sensor.
     private val barBottom get() = screenWidth *
         getSharedPreferences("settings", Context.MODE_PRIVATE).getInt("bottom", 45) / 100
@@ -104,8 +107,8 @@ class NowBarService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
-        title = label(13f, Color.WHITE)
-        sub = label(10f, Color.parseColor("#D9FFFFFF"))
+        title = label(16f, Color.WHITE)
+        sub = label(12f, Color.parseColor("#D9FFFFFF"))
         icon = ImageView(this)
         buttons = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val texts = LinearLayout(this).apply {
@@ -115,7 +118,7 @@ class NowBarService : AccessibilityService() {
         }
         val row = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
+            addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
             addView(texts, LinearLayout.LayoutParams(0, WindowManager.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(8)
             })
@@ -158,10 +161,11 @@ class NowBarService : AccessibilityService() {
         // Without blur the glass needs to be darker so the text stays readable.
         val colors = if (blur) intArrayOf(0x55FFFFFF, 0x22FFFFFF, 0x33000000)
         else intArrayOf(0x73FFFFFF, 0x59404048, 0x66202026)
-        window.setBackgroundDrawable(GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+        glass = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
             cornerRadius = barHeight / 2f
             setStroke(dp(1), 0x80FFFFFF.toInt())
-        })
+        }
+        window.setBackgroundDrawable(glass)
         window.setElevation(0f)
         window.setWindowAnimations(0) // a closing animation can freeze on screen in AOD
         if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(30))
@@ -183,7 +187,13 @@ class NowBarService : AccessibilityService() {
         if (locked && !hidden && screenFullyOn()) {
             render()
             dialog.window?.let { w ->
-                if (w.attributes.y != barBottom) w.attributes = w.attributes.apply { y = barBottom }
+                if (w.attributes.y != barBottom || w.attributes.width != barWidth) {
+                    w.attributes = w.attributes.apply { y = barBottom; width = barWidth }
+                }
+                if (bar.minimumHeight != barHeight) {
+                    bar.minimumHeight = barHeight
+                    glass.cornerRadius = barHeight / 2f
+                }
             }
             if (!dialog.isShowing) dialog.show()
         } else if (dialog.isShowing) {
