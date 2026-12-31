@@ -375,7 +375,8 @@ class NowBarService : AccessibilityService() {
             }
             Page.NOTE -> {
                 // Message contents stay private unless the user turned them on.
-                val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", true)
+                val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", true) &&
+                    note?.pkg !in AppsActivity.hidden(this)
                 title.text = if (show) note?.title else note?.app
                 sub.text = if (show) note?.text else "إشعار جديد"
                 sub.maxLines = 2
