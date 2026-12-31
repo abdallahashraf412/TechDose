@@ -39,7 +39,7 @@ class NoteListener : NotificationListenerService() {
         val app = try {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(s.packageName, 0)).toString()
         } catch (e: Exception) {
-            "إشعار"
+            Lang.tr(this, "إشعار", "Notification")
         }
         return Note(s.key, s.packageName, app, title, text, n.contentIntent)
     }

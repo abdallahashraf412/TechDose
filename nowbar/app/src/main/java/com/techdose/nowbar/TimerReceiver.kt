@@ -12,7 +12,7 @@ import android.media.RingtoneManager
 class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel("timer", "التايمر", NotificationManager.IMPORTANCE_HIGH)
+        val channel = NotificationChannel("timer", Lang.tr(c, "التايمر", "Timer"), NotificationManager.IMPORTANCE_HIGH)
         channel.setSound(
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
@@ -22,7 +22,7 @@ class TimerReceiver : BroadcastReceiver() {
         nm.notify(
             1, Notification.Builder(c, "timer")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("التايمر خلص")
+                .setContentTitle(Lang.tr(c, "التايمر خلص", "Timer finished"))
                 .setAutoCancel(true)
                 .build()
         )

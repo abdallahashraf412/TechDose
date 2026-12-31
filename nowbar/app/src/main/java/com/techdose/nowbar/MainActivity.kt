@@ -25,7 +25,7 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
         }
         box.addView(TextView(this).apply {
-            text = "TD Now Bar\n\nبيظهر على شاشة القفل بس\nضغطة: تفتح التطبيق\nضغطة طويلة: الأزرار\nسحب يمين أو شمال: الصفحة اللي بعدها\nسحب لتحت: إخفاء\n"
+            text = Lang.tr(this@MainActivity, "TD Now Bar\n\nبيظهر على شاشة القفل بس\nضغطة: تفتح التطبيق\nضغطة طويلة: الأزرار\nسحب يمين أو شمال: الصفحة اللي بعدها\nسحب لتحت: إخفاء\n", "TD Now Bar\n\nShows on the lock screen only\nTap: open the app\nLong press: controls\nSwipe sideways: next page\nSwipe down: hide\n")
             textSize = 18f
             gravity = Gravity.CENTER
         })
@@ -33,19 +33,24 @@ class MainActivity : Activity() {
             text = label
             setOnClickListener { action() }
         })
-        button("١. السماح بالإعدادات المقيدة (أندرويد ١٣+)") {
+        // The button names the language it switches to.
+        button(Lang.tr(this, "English", "العربية")) {
+            Lang.toggle(this)
+            recreate()
+        }
+        button(Lang.tr(this, "١. السماح بالإعدادات المقيدة (أندرويد ١٣+)", "1. Allow restricted settings (Android 13+)")) {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
-        button("٢. تشغيل الشريط (إمكانية الوصول)") {
+        button(Lang.tr(this, "٢. تشغيل الشريط (إمكانية الوصول)", "2. Turn on the bar (Accessibility)")) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        button("٣. الوصول للإشعارات والموسيقى") {
+        button(Lang.tr(this, "٣. الوصول للإشعارات والموسيقى", "3. Notification and music access")) {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        button("اختيار تطبيقات الإشعارات") { startActivity(Intent(this, AppsActivity::class.java)) }
+        button(Lang.tr(this, "اختيار تطبيقات الإشعارات", "Choose notification apps")) { startActivity(Intent(this, AppsActivity::class.java)) }
         val settings = getSharedPreferences("settings", MODE_PRIVATE)
         box.addView(CheckBox(this).apply {
-            text = "إظهار محتوى الإشعارات على شاشة القفل"
+            text = Lang.tr(this@MainActivity, "إظهار محتوى الإشعارات على شاشة القفل", "Show notification content on the lock screen")
             isChecked = settings.getBoolean("content", true)
             setOnCheckedChangeListener { _, on -> settings.edit().putBoolean("content", on).apply() }
         })
@@ -72,7 +77,7 @@ class MainActivity : Activity() {
             seek.progress = start + range
             show(start)
             val reset = Button(this).apply {
-                text = "Default"
+                text = Lang.tr(this@MainActivity, "افتراضي", "Default")
                 setOnClickListener {
                     settings.edit().remove(key).apply()
                     seek.progress = range
@@ -87,9 +92,10 @@ class MainActivity : Activity() {
             box.addView(caption)
             box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        slider("مكان الشريط", "bottom", 45, 45)
-        slider("العرض", "width", 40, 30)
-        slider("الطول", "height", 17, 10)
+        slider(Lang.tr(this, "مكان الشريط", "Position"), "bottom", 45, 45)
+        slider(Lang.tr(this, "العرض", "Width"), "width", 40, 30)
+        slider(Lang.tr(this, "الطول", "Height"), "height", 17, 10)
+        box.layoutDirection = Lang.direction(this)
         setContentView(ScrollView(this).apply { addView(box) })
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }

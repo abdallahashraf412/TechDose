@@ -321,6 +321,7 @@ class NowBarService : AccessibilityService() {
         lastNote = noteId
         if (page !in pages()) page = Page.CLOCK
 
+        bar.layoutDirection = Lang.direction(this)
         var actions = listOf<Pair<String, () -> Unit>>()
         sub.maxLines = 1
         val source = when (page) {
@@ -338,13 +339,13 @@ class NowBarService : AccessibilityService() {
         when (page) {
             Page.CLOCK -> {
                 val battery = getSystemService(BatteryManager::class.java)
-                title.text = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
+                title.text = SimpleDateFormat("h:mm a", if (Lang.arabic(this)) Locale.getDefault() else Locale.ENGLISH).format(Date())
                 sub.text = "🔋 ${battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%" +
-                    if (battery.isCharging) "  ⚡ بيشحن" else ""
+                    if (battery.isCharging) Lang.tr(this, "  ⚡ بيشحن", "  ⚡ Charging") else ""
             }
             Page.MUSIC -> {
                 val data = music?.metadata
-                title.text = data?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "موسيقى"
+                title.text = data?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: Lang.tr(this, "موسيقى", "Music")
                 sub.text = data?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
                 actions = listOf(
                     "⏮" to { music?.transportControls?.skipToPrevious() ?: Unit },
@@ -358,16 +359,16 @@ class NowBarService : AccessibilityService() {
             Page.TIMER -> {
                 val left = Clocks.timerLeft(this)
                 title.text = "⏲ " + Clocks.format(left)
-                sub.text = "تايمر"
+                sub.text = Lang.tr(this, "تايمر", "Timer")
                 actions = listOf(
-                    "+1 د" to { Clocks.addTimer(this, 1) },
-                    "+5 د" to { Clocks.addTimer(this, 5) },
+                    Lang.tr(this, "+1 د", "+1 min") to { Clocks.addTimer(this, 1) },
+                    Lang.tr(this, "+5 د", "+5 min") to { Clocks.addTimer(this, 5) },
                     "✕" to { Clocks.cancelTimer(this) }
                 )
             }
             Page.STOPWATCH -> {
                 title.text = "⏱ " + Clocks.format(Clocks.stopwatch(this))
-                sub.text = "ستوب ووتش"
+                sub.text = Lang.tr(this, "ستوب ووتش", "Stopwatch")
                 actions = listOf(
                     (if (Clocks.stopwatchRunning(this)) "⏸" else "▶") to { Clocks.toggleStopwatch(this) },
                     "↺" to { Clocks.resetStopwatch(this) }
@@ -378,7 +379,7 @@ class NowBarService : AccessibilityService() {
                 val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", true) &&
                     note?.pkg !in AppsActivity.hidden(this)
                 title.text = if (show) note?.title else note?.app
-                sub.text = if (show) note?.text else "إشعار جديد"
+                sub.text = if (show) note?.text else Lang.tr(this, "إشعار جديد", "New notification")
                 sub.maxLines = 2
                 actions = listOf("✕" to { NoteListener.latest = null })
             }

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y">بتستخدم الخدمة دي بس عشان تعرض الشريط على شاشة القفل. مش بتقرا محتوى الشاشة.</string>
+    <string name="a11y">This service is only used to show the bar on the lock screen. It does not read the screen content.</string>
 </resources>
