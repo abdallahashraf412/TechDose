@@ -56,6 +56,8 @@ class NowBarService : AccessibilityService() {
     private var wasPlaying = false
     private lateinit var dialog: Dialog
     private lateinit var glass: GradientDrawable
+    private var blurred = false
+    private var styledDark: Boolean? = null
     private lateinit var icon: ImageView
     private var shownIcon: String? = null
     private var hidden = false // swiped away until the screen turns on again
@@ -163,9 +165,8 @@ class NowBarService : AccessibilityService() {
 
         val blur = Build.VERSION.SDK_INT >= 31 &&
             getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
-        // Without blur the glass needs to be darker so the text stays readable.
-        val colors = if (blur) intArrayOf(0x55FFFFFF, 0x22FFFFFF, 0x33000000)
-        else intArrayOf(0x73FFFFFF, 0x59404048, 0x66202026)
+        blurred = blur
+        val colors = Ui.barColors(this, blur)
         glass = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
             cornerRadius = barHeight / 2f
             setStroke(dp(1), 0x80FFFFFF.toInt())
@@ -322,6 +323,13 @@ class NowBarService : AccessibilityService() {
         if (page !in pages()) page = Page.CLOCK
 
         bar.layoutDirection = Lang.direction(this)
+        if (styledDark != Ui.dark(this)) {
+            styledDark = Ui.dark(this)
+            glass.colors = Ui.barColors(this, blurred)
+            title.setTextColor(Ui.text(this))
+            sub.setTextColor(Ui.faded(this))
+            shownButtons = "" // rebuild them in the new colour
+        }
         var actions = listOf<Pair<String, () -> Unit>>()
         sub.maxLines = 1
         val source = when (page) {
@@ -397,7 +405,7 @@ class NowBarService : AccessibilityService() {
                     setPadding(0, 0, 0, 0)
                     minWidth = 0
                     minimumWidth = 0
-                    setTextColor(Color.WHITE)
+                    setTextColor(Ui.text(context))
                     setOnClickListener { run(); update() }
                 }, LinearLayout.LayoutParams(0, dp(40), 1f))
             }

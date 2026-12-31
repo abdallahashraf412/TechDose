@@ -3,11 +3,17 @@ package com.techdose.nowbar
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
+import android.widget.ImageView
+import android.widget.Switch
 import android.widget.LinearLayout
 import android.widget.ListView
 
@@ -23,8 +29,8 @@ class AppsActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Ui.theme(this)
         super.onCreate(savedInstanceState)
-        title = Lang.tr(this, "تطبيقات الإشعارات", "Notification apps")
         val apps = packageManager
             .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .distinctBy { it.activityInfo.packageName }
@@ -38,8 +44,11 @@ class AppsActivity : Activity() {
 
         val all = CheckBox(this).apply {
             text = Lang.tr(context, "تحديد الكل", "Select all")
-            textSize = 18f
-            setPadding(24, 28, 24, 28)
+            textSize = 16f
+            setTextColor(Ui.text(context))
+            typeface = resources.getFont(R.font.alexandria)
+            minHeight = Ui.dp(context, 46)
+            Ui.tint(context, this)
         }
         var syncing = false // set while the code itself changes the box
         fun syncAll() {
@@ -50,35 +59,27 @@ class AppsActivity : Activity() {
         syncAll()
 
         // Each row: whether the app shows in the bar, and whether its content is hidden.
+        val icons = HashMap<String, Drawable>()
         val adapter = object : ArrayAdapter<Pair<String, String>>(this, 0, apps) {
             override fun getView(position: Int, old: View?, parent: ViewGroup): View {
                 val (pkg, name) = apps[position]
-                val row = old as? LinearLayout ?: LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(24, 20, 24, 20)
-                    addView(CheckBox(context).apply { textSize = 17f })
-                    addView(CheckBox(context).apply {
-                        textSize = 14f
-                        text = Lang.tr(context, "إخفاء المحتوى لحد ما أفتح القفل", "Hide content until I unlock")
-                        setPadding(24, 8, 24, 8)
-                    })
-                }
-                val shown = row.getChildAt(0) as CheckBox
-                val private = row.getChildAt(1) as CheckBox
-                shown.setOnCheckedChangeListener(null) // rows are reused while scrolling
-                private.setOnCheckedChangeListener(null)
-                shown.text = name
-                shown.isChecked = pkg !in off
-                private.isChecked = pkg in secret
-                private.isEnabled = shown.isChecked
-                shown.setOnCheckedChangeListener { _, on ->
+                val row = old as? LinearLayout ?: newRow()
+                val views = row.tag as Row
+                views.icon.setImageDrawable(icons.getOrPut(pkg) { packageManager.getApplicationIcon(pkg) })
+                views.shown.setOnCheckedChangeListener(null) // rows are reused while scrolling
+                views.private.setOnCheckedChangeListener(null)
+                views.shown.text = name
+                views.shown.isChecked = pkg !in off
+                views.private.isChecked = pkg in secret
+                views.private.isEnabled = views.shown.isChecked
+                views.shown.setOnCheckedChangeListener { _, on ->
                     if (on) off.remove(pkg) else off.add(pkg)
-                    private.isEnabled = on
+                    views.private.isEnabled = on
                     save()
                     syncAll()
                     if (!on && NoteListener.latest?.pkg == pkg) NoteListener.latest = null
                 }
-                private.setOnCheckedChangeListener { _, on ->
+                views.private.setOnCheckedChangeListener { _, on ->
                     if (on) secret.add(pkg) else secret.remove(pkg)
                     save()
                 }
@@ -93,13 +94,50 @@ class AppsActivity : Activity() {
             if (!on && NoteListener.latest?.pkg in packages) NoteListener.latest = null
             adapter.notifyDataSetChanged()
         }
-        val list = ListView(this).apply { this.adapter = adapter }
+        val list = ListView(this).apply {
+            this.adapter = adapter
+            divider = ColorDrawable(Color.TRANSPARENT)
+            dividerHeight = Ui.dp(context, 10)
+            selector = ColorDrawable(Color.TRANSPARENT)
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, Ui.dp(context, 10), 0, Ui.dp(context, 20))
+        }
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val arrow = if (Lang.arabic(context)) "→" else "←"
+            addView(Ui.button(context, arrow) { finish() }, LinearLayout.LayoutParams(Ui.dp(context, 48), Ui.dp(context, 48)))
+            addView(Ui.label(context, Lang.tr(context, "تطبيقات الإشعارات", "Notification apps"), 20f, 700).apply {
+                setPadding(Ui.dp(context, 14), 0, Ui.dp(context, 14), 0)
+            })
+        }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = Lang.direction(context)
-            fitsSystemWindows = true
-            addView(all)
+            background = Ui.backdrop(this@AppsActivity)
+            setPadding(Ui.dp(context, 16), Ui.dp(context, 14), Ui.dp(context, 16), 0)
+            addView(header)
+            addView(Ui.card(context).apply { addView(all) }, Ui.spaced(context, 14))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
+    }
+
+    private class Row(val icon: ImageView, val shown: Switch, val private: Switch)
+
+    private fun newRow(): LinearLayout {
+        val icon = ImageView(this)
+        val shown = Ui.switch(this, "")
+        val private = Ui.switch(this, Lang.tr(this, "إخفاء المحتوى لحد ما أفتح القفل", "Hide content until I unlock"), 12f)
+        return Ui.card(this).apply {
+            addView(LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(icon, LinearLayout.LayoutParams(Ui.dp(context, 40), Ui.dp(context, 40)))
+                addView(shown, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = Ui.dp(context, 12)
+                })
+            })
+            addView(private, Ui.spaced(context, 2))
+            tag = Row(icon, shown, private)
+        }
     }
 }
