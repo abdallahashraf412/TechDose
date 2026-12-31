@@ -7,6 +7,10 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -37,6 +41,7 @@ class AppsActivity : Activity() {
             .filter { it.activityInfo.packageName != packageName }
             .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
             .sortedBy { it.second.lowercase() }
+        val visible = apps.toMutableList() // what the search currently matches
         val off = blocked(this).toMutableSet()
         val secret = hidden(this).toMutableSet()
         fun save() = getSharedPreferences("settings", MODE_PRIVATE).edit()
@@ -53,16 +58,16 @@ class AppsActivity : Activity() {
         var syncing = false // set while the code itself changes the box
         fun syncAll() {
             syncing = true
-            all.isChecked = apps.none { it.first in off }
+            all.isChecked = visible.isNotEmpty() && visible.none { it.first in off }
             syncing = false
         }
         syncAll()
 
         // Each row: whether the app shows in the bar, and whether its content is hidden.
         val icons = HashMap<String, Drawable>()
-        val adapter = object : ArrayAdapter<Pair<String, String>>(this, 0, apps) {
+        val adapter = object : ArrayAdapter<Pair<String, String>>(this, 0, visible) {
             override fun getView(position: Int, old: View?, parent: ViewGroup): View {
-                val (pkg, name) = apps[position]
+                val (pkg, name) = visible[position]
                 val row = old as? LinearLayout ?: newRow()
                 val views = row.tag as Row
                 views.icon.setImageDrawable(icons.getOrPut(pkg) { packageManager.getApplicationIcon(pkg) })
@@ -88,7 +93,7 @@ class AppsActivity : Activity() {
         }
         all.setOnCheckedChangeListener { _, on ->
             if (syncing) return@setOnCheckedChangeListener
-            val packages = apps.map { it.first }
+            val packages = visible.map { it.first }
             if (on) off.removeAll(packages.toSet()) else off.addAll(packages)
             save()
             if (!on && NoteListener.latest?.pkg in packages) NoteListener.latest = null
@@ -103,6 +108,28 @@ class AppsActivity : Activity() {
             clipToPadding = false
             setPadding(0, Ui.dp(context, 10), 0, Ui.dp(context, 20))
         }
+        val search = EditText(this).apply {
+            hint = Lang.tr(context, "🔍 ابحث عن تطبيق", "🔍 Search apps")
+            textSize = 15f
+            setTextColor(Ui.text(context))
+            setHintTextColor(Ui.faded(context))
+            typeface = resources.getFont(R.font.alexandria)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = Ui.glass(context, 24)
+            setPadding(Ui.dp(context, 18), Ui.dp(context, 12), Ui.dp(context, 18), Ui.dp(context, 12))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    val query = s.toString().trim()
+                    visible.clear()
+                    visible.addAll(apps.filter { it.second.contains(query, ignoreCase = true) })
+                    adapter.notifyDataSetChanged()
+                    syncAll()
+                }
+            })
+        }
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             val arrow = if (Lang.arabic(context)) "→" else "←"
@@ -116,7 +143,9 @@ class AppsActivity : Activity() {
             layoutDirection = Lang.direction(context)
             background = Ui.backdrop(this@AppsActivity)
             setPadding(Ui.dp(context, 16), Ui.dp(context, 14), Ui.dp(context, 16), 0)
+            isFocusableInTouchMode = true // so the keyboard does not open by itself
             addView(header)
+            addView(search, Ui.spaced(context, 14))
             addView(Ui.card(context).apply { addView(all) }, Ui.spaced(context, 14))
             addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
