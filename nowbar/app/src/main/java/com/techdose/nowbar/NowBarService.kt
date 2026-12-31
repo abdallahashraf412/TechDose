@@ -163,6 +163,7 @@ class NowBarService : AccessibilityService() {
             setStroke(dp(1), 0x80FFFFFF.toInt())
         })
         window.setElevation(0f)
+        window.setWindowAnimations(0) // a closing animation can freeze on screen in AOD
         if (Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(30))
 
         window.setLayout(barWidth, WindowManager.LayoutParams.WRAP_CONTENT)
