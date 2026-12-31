@@ -84,9 +84,11 @@ class NowBarService : AccessibilityService() {
 
     // Measured from the lock screen: the flashlight and camera circles, as fractions of screen width.
     private val screenWidth get() = resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) }
-    private val barWidth get() = (screenWidth * 0.55f).toInt()
+    private val barWidth get() = (screenWidth * 0.80f).toInt()
     private val barHeight get() = (screenWidth * 0.115f).toInt()
-    private val barBottom get() = (screenWidth * 0.145f).toInt() - barHeight / 2
+    // Height above the bottom edge, adjustable in the app so it clears the fingerprint sensor.
+    private val barBottom get() = screenWidth *
+        getSharedPreferences("settings", Context.MODE_PRIVATE).getInt("bottom", 45) / 100
 
     // AOD reports a "doze" display state, not "on".
     private fun screenFullyOn() =
@@ -179,6 +181,9 @@ class NowBarService : AccessibilityService() {
         val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
         if (locked && !hidden && screenFullyOn()) {
             render()
+            dialog.window?.let { w ->
+                if (w.attributes.y != barBottom) w.attributes = w.attributes.apply { y = barBottom }
+            }
             if (!dialog.isShowing) dialog.show()
         } else if (dialog.isShowing) {
             dialog.dismiss()
@@ -301,6 +306,7 @@ class NowBarService : AccessibilityService() {
         if (page !in pages()) page = Page.CLOCK
 
         var actions = listOf<Pair<String, () -> Unit>>()
+        sub.maxLines = 1
         val source = when (page) {
             Page.MUSIC -> music?.packageName
             Page.NOTE -> note?.pkg
@@ -353,9 +359,10 @@ class NowBarService : AccessibilityService() {
             }
             Page.NOTE -> {
                 // Message contents stay private unless the user turned them on.
-                val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", false)
+                val show = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("content", true)
                 title.text = if (show) note?.title else note?.app
                 sub.text = if (show) note?.text else "إشعار جديد"
+                sub.maxLines = 2
                 actions = listOf("✕" to { NoteListener.latest = null })
             }
         }

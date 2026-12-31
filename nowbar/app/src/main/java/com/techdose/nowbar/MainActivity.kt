@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.widget.SeekBar
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
@@ -42,9 +44,25 @@ class MainActivity : Activity() {
         val settings = getSharedPreferences("settings", MODE_PRIVATE)
         box.addView(CheckBox(this).apply {
             text = "إظهار محتوى الإشعارات على شاشة القفل"
-            isChecked = settings.getBoolean("content", false)
+            isChecked = settings.getBoolean("content", true)
             setOnCheckedChangeListener { _, on -> settings.edit().putBoolean("content", on).apply() }
         })
+        box.addView(TextView(this).apply {
+            text = "\nمكان الشريط (يمين = أعلى)"
+            gravity = Gravity.CENTER
+        })
+        box.addView(SeekBar(this).apply {
+            max = 100
+            progress = settings.getInt("bottom", 45)
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                    settings.edit().putInt("bottom", value).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         setContentView(box)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }
