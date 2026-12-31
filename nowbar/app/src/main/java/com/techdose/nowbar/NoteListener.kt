@@ -30,6 +30,7 @@ class NoteListener : NotificationListenerService() {
     private fun toNote(s: StatusBarNotification): Note? {
         val n = s.notification
         if (s.packageName == packageName || s.isOngoing) return null
+        if (s.packageName in AppsActivity.blocked(this)) return null
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
         if (n.category == Notification.CATEGORY_TRANSPORT) return null
         if (n.visibility == Notification.VISIBILITY_SECRET) return null

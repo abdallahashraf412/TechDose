@@ -42,6 +42,7 @@ class MainActivity : Activity() {
         button("٣. الوصول للإشعارات والموسيقى") {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        button("اختيار تطبيقات الإشعارات") { startActivity(Intent(this, AppsActivity::class.java)) }
         val settings = getSharedPreferences("settings", MODE_PRIVATE)
         box.addView(CheckBox(this).apply {
             text = "إظهار محتوى الإشعارات على شاشة القفل"
