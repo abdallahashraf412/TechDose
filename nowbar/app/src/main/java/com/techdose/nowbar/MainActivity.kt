@@ -48,27 +48,47 @@ class MainActivity : Activity() {
             isChecked = settings.getBoolean("content", true)
             setOnCheckedChangeListener { _, on -> settings.edit().putBoolean("content", on).apply() }
         })
-        fun slider(label: String, key: String, min: Int, max: Int, def: Int) {
-            box.addView(TextView(this).apply {
-                text = "\n$label"
-                gravity = Gravity.CENTER
-            })
-            box.addView(SeekBar(this).apply {
-                this.max = max - min
-                progress = settings.getInt(key, def) - min
+        // Every slider shows 0 at its default, in the middle: right adds, left subtracts.
+        fun slider(label: String, key: String, def: Int, range: Int) {
+            val caption = TextView(this).apply { gravity = Gravity.CENTER }
+            val seek = SeekBar(this).apply {
+                max = range * 2
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                        settings.edit().putInt(key, value + min).apply()
-                    }
-                    override fun onStartTrackingTouch(bar: SeekBar) {}
-                    override fun onStopTrackingTouch(bar: SeekBar) {}
-                })
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+            fun show(offset: Int) {
+                val number = if (offset > 0) "+$offset" else "$offset"
+                caption.text = "\n$label: \u2066$number\u2069"
+            }
+            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                    show(value - range)
+                    if (fromUser) settings.edit().putInt(key, def + value - range).apply()
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+            val start = (settings.getInt(key, def) - def).coerceIn(-range, range)
+            seek.progress = start + range
+            show(start)
+            val reset = Button(this).apply {
+                text = "Default"
+                setOnClickListener {
+                    settings.edit().remove(key).apply()
+                    seek.progress = range
+                }
+            }
+            val row = LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+                addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(reset)
+            }
+            box.addView(caption)
+            box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
-        slider("مكان الشريط (يمين = أعلى)", "bottom", 0, 100, 45)
-        slider("العرض", "width", 30, 95, 40)
-        slider("الطول", "height", 10, 30, 17)
+        slider("مكان الشريط", "bottom", 45, 45)
+        slider("العرض", "width", 40, 30)
+        slider("الطول", "height", 17, 10)
         setContentView(ScrollView(this).apply { addView(box) })
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }

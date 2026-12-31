@@ -109,6 +109,11 @@ class NowBarService : AccessibilityService() {
     override fun onServiceConnected() {
         title = label(16f, Color.WHITE)
         sub = label(12f, Color.parseColor("#D9FFFFFF"))
+        val alexandria = resources.getFont(R.font.alexandria)
+        title.typeface = alexandria
+        title.fontVariationSettings = "'wght' 600"
+        sub.typeface = alexandria
+        sub.fontVariationSettings = "'wght' 400"
         icon = ImageView(this)
         buttons = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val texts = LinearLayout(this).apply {
