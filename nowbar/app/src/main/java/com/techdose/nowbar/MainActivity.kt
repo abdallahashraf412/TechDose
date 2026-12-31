@@ -24,7 +24,7 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
         }
         box.addView(TextView(this).apply {
-            text = "Now Bar\n\nبيظهر على شاشة القفل بس\nضغطة: تفتح التطبيق\nضغطة طويلة: الأزرار\nسحب يمين أو شمال: الصفحة اللي بعدها\nسحب لتحت: إخفاء\n"
+            text = "TD Now Bar\n\nبيظهر على شاشة القفل بس\nضغطة: تفتح التطبيق\nضغطة طويلة: الأزرار\nسحب يمين أو شمال: الصفحة اللي بعدها\nسحب لتحت: إخفاء\n"
             textSize = 18f
             gravity = Gravity.CENTER
         })

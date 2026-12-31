@@ -11,7 +11,7 @@
         </intent>
     </queries>
 
-    <application android:label="Now Bar" android:icon="@mipmap/ic_launcher"
+    <application android:label="TD Now Bar" android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -19,12 +19,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <service android:name=".NowBarService" android:exported="true" android:label="Now Bar"
+        <service android:name=".NowBarService" android:exported="true" android:label="TD Now Bar"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility" />
         </service>
-        <service android:name=".NoteListener" android:exported="true" android:label="Now Bar"
+        <service android:name=".NoteListener" android:exported="true" android:label="TD Now Bar"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
