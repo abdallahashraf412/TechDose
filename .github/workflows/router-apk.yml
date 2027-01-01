@@ -1,0 +1,21 @@
+name: Router APK
+on:
+  push:
+    paths: ['router-app/**', '.github/workflows/router-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p router-app assembleDebug
+      - run: cp router-app/app/build/outputs/apk/debug/app-debug.apk TDRouter.apk
+      - run: gh release create "router-v0.1-${{ github.run_number }}" TDRouter.apk --title "TD Router 0.1 (${{ github.run_number }})" --notes "TD Router test build" --latest=false --target "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}

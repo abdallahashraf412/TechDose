@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{min-height:100vh;color:#fff;background:#0b1030;padding:20px 16px}
+.blob{position:fixed;border-radius:50%;filter:blur(30px);z-index:-1;animation:f 12s ease-in-out infinite alternate}
+@keyframes f{to{transform:translate(40px,60px) scale(1.2)}}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.05));backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.25);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.25);border-radius:26px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:24px}
+button{color:#fff;font-size:15px;padding:12px 18px;border-radius:18px;cursor:pointer}
+button:active{transform:scale(.96)}
+section{padding:18px;margin-bottom:14px}
+small{opacity:.7}
+.ip{direction:ltr;unicode-bidi:isolate;display:inline-block}
+h2.ip{display:table}
+.wide{width:100%;margin-top:12px}
+.dev{display:flex;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid rgba(255,255,255,.15)}
+.dev small{overflow:hidden;text-overflow:ellipsis}
+input{width:100%;margin-top:12px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);color:#fff;direction:ltr;font-size:15px}
+</style></head><body>
+<div class="blob" style="width:240px;height:240px;background:#7b3ff2;top:-40px;left:-50px"></div>
+<div class="blob" style="width:260px;height:260px;background:#0fb9d6;top:260px;right:-80px"></div>
+<div class="blob" style="width:220px;height:220px;background:#ef4d8d;bottom:-40px;left:10px"></div>
+<header><h1>TD Router</h1><button class="glass" id="lang" onclick="setLang(lang=='ar'?'en':'ar')"></button></header>
+<section class="glass"><small data-t="router"></small><h2 class="ip" id="gw">—</h2><div><small data-t="me"></small> <small class="ip" id="me">—</small></div>
+<button class="glass wide" data-t="admin" onclick="openRouter()"></button><input id="addr"><div style="margin-top:10px"><small data-t="hint"></small></div></section>
+<section class="glass"><b data-t="devices"></b> <span id="count"></span><button class="glass wide" id="scan" onclick="scan()"></button><div id="list"></div></section>
+<section class="glass"><b data-t="wol"></b><div><small data-t="wolHint"></small></div><input id="mac" placeholder="AA:BB:CC:DD:EE:FF"><button class="glass wide" data-t="wake" onclick="wake()"></button><div><small id="msg"></small></div></section>
+<script>
+const N=window.Native||{info:()=>'{"gateway":"192.168.1.1","self":"192.168.1.5"}',openRouter(a){},scan(){addDevice('192.168.1.1','192.168.1.1');addDevice('192.168.1.5','phone');scanDone()},wake(){woke(true)}};
+const T={ar:{addr:'عنوان تاني (اختياري)',router:'الراوتر',me:'موبايلك:',admin:'فتح لوحة تحكم الراوتر',hint:'منها الحظر والسرعة والواي فاي وإعادة التشغيل حسب الراوتر',devices:'الأجهزة المتصلة',scan:'فحص الشبكة',busy:'جاري الفحص…',wol:'تشغيل جهاز عن بعد',wolHint:'الجهاز لازم يكون مفعّل فيه Wake-on-LAN',wake:'تشغيل',ok:'تم إرسال أمر التشغيل',bad:'تعذر الإرسال، راجع عنوان MAC',router_:'(الراوتر)',me_:'(موبايلك)'},
+en:{addr:'Other address (optional)',router:'Router',me:'Your phone:',admin:'Open router control panel',hint:'Blocking, speed, Wi-Fi and reboot, as your router supports',devices:'Connected devices',scan:'Scan network',busy:'Scanning…',wol:'Wake a device',wolHint:'Wake-on-LAN must be enabled on the device',wake:'Wake',ok:'Wake signal sent',bad:'Could not send, check the MAC address',router_:'(router)',me_:'(your phone)'}};
+const $=id=>document.getElementById(id);
+let lang='ar',busy=false,info={},found=new Map(),msgKey='';
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
+function setLang(l){lang=l;store('lang',l);document.documentElement.lang=l;document.documentElement.dir=l=='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[l][e.dataset.t]);$('lang').textContent=l=='ar'?'English':'عربي';$('addr').placeholder=T[l].addr;$('msg').textContent=msgKey?T[l][msgKey]:'';draw()}
+function draw(){$('scan').textContent=T[lang][busy?'busy':'scan'];$('count').textContent=found.size||'';$('list').textContent='';
+[...found].sort((a,b)=>a[0].split('.')[3]-b[0].split('.')[3]).forEach(([ip,name])=>{const d=document.createElement('div');d.className='dev';
+const a=document.createElement('span');a.className='ip';a.textContent=ip;const b=document.createElement('small');
+b.textContent=ip==info.gateway?T[lang].router_:ip==info.self?T[lang].me_:name==ip?'':name;d.append(a,b);$('list').append(d)})}
+function refresh(){info=JSON.parse(N.info());$('gw').textContent=info.gateway||'—';$('me').textContent=info.self||'—'}
+function scan(){if(busy)return;refresh();busy=true;found.clear();draw();N.scan()}
+function addDevice(ip,name){found.set(ip,name);draw()}
+function scanDone(){busy=false;draw()}
+function openRouter(){store('addr',$('addr').value);N.openRouter($('addr').value)}
+function wake(){store('mac',$('mac').value);N.wake($('mac').value)}
+function woke(ok){msgKey=ok?'ok':'bad';$('msg').textContent=T[lang][msgKey]}
+refresh();$('addr').value=store('addr')||'';$('mac').value=store('mac')||'';setLang(store('lang')||'ar');
+</script></body></html>
