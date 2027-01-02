@@ -35,6 +35,16 @@ class MainActivity : Activity() {
         screen = state?.getInt("screen") ?: 0
         face = state?.getInt("face") ?: 0
         render(true)
+        loadWeather(false)
+    }
+
+    private fun loadWeather(force: Boolean) {
+        Thread {
+            if (Weather.fetch(applicationContext, force)) runOnUiThread {
+                FACES.filter { it.weather }.forEach { refresh(this, it) }
+                if (!isDestroyed) render(false)
+            }
+        }.start()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -135,7 +145,7 @@ class MainActivity : Activity() {
         b.add(hero)
         val pair = row()
         listOf(
-            Triple(t("الساعات", "Clocks"), t("٦ أشكال", "6 styles"), 1),
+            Triple(t("الويدجتس", "Widgets"), t("١٣ ويدجت", "13 widgets"), 1),
             Triple(t("الإعدادات", "Settings"), t("اللغة والتحديث", "Language, refresh"), 3)
         ).forEach { (title, sub, to) ->
             val c = card(40)
@@ -148,7 +158,7 @@ class MainActivity : Activity() {
     }
 
     private fun clocks(b: LinearLayout) {
-        b.header(t("ويدجتس الساعة", "Clock widgets"), t("اختار شكل واضغط للتخصيص", "Pick a face to customize"))
+        b.header(t("كل الويدجتس", "All widgets"), t("اختار شكل واضغط للتخصيص", "Pick a face to customize"))
         FACES.chunked(2).forEachIndexed { r, pair ->
             val line = row()
             pair.forEachIndexed { i, f ->
@@ -167,7 +177,7 @@ class MainActivity : Activity() {
 
     private fun customize(b: LinearLayout) {
         val f = FACES[face]
-        val look = Look(this, f.key)
+        val look = Look(this, f)
         fun changed() { refresh(this, f); render(false) }
         b.header(t("تخصيص", "Customize"), t(f.ar, f.en))
         val stage = card(32)
@@ -189,12 +199,12 @@ class MainActivity : Activity() {
             wrap.add(well)
             b.add(wrap)
         }
-        if (f.key != "analog") {
+        if (f.formats.isNotEmpty() || f.sizes.isNotEmpty() || f.drawn) {
             segment(t("الحجم", "Size"), listOf(t("صغير", "Small"), t("وسط", "Medium"), t("كبير", "Large")), look.size) { look.size = it }
-            segment(t("صيغة الوقت", "Time format"), listOf(t("تلقائي", "Auto"), "12h", "24h"), look.format) { look.format = it }
+            if (f.formats.isNotEmpty()) segment(t("صيغة الوقت", "Time format"), listOf(t("تلقائي", "Auto"), "12h", "24h"), look.format) { look.format = it }
         }
         segment(t("الكارت", "Card"), listOf(t("غامق", "Dark"), t("زجاجي", "Glass"), t("شفاف", "Clear")), look.card) { look.card = it }
-        if (f.key != "analog") {
+        run {
             b.add(text(t("اللون", "Colour"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
             val dots = row()
             val names = listOf(t("أبيض", "White"), t("برتقالي", "Orange"), t("أزرق", "Blue"), t("أخضر", "Green"), t("بنفسجي", "Violet"))
@@ -220,8 +230,21 @@ class MainActivity : Activity() {
         })
         b.add(button(t("تحديث الويدجتس دلوقتي", "Refresh widgets now"), false) {
             FACES.forEach { refresh(this, it) }
+            loadWeather(true)
             Toast.makeText(this, t("اتحدّثت", "Refreshed"), Toast.LENGTH_SHORT).show()
         })
+        b.add(text(t("مدينة الطقس", "Weather city"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
+        CITIES.chunked(3).forEachIndexed { r, names ->
+            val line = row().apply { setPadding(0, 0, 0, 0) }
+            names.forEachIndexed { i, city ->
+                val index = r * 3 + i
+                val on = Weather.city(this) == index
+                val chip = button(t(city.ar, city.en), on) { Weather.setCity(this, index); loadWeather(true); render(false) }
+                line.addView(chip, LinearLayout.LayoutParams(0, px(60), 1f).apply { setMargins(px(4), px(2), px(4), px(2)) })
+            }
+            b.add(line)
+        }
+        b.add(text(t("بيانات الطقس من MET Norway", "Weather data from MET Norway"), 11, MUTED).apply { gravity = Gravity.CENTER })
         val about = card(32)
         about.add(ImageView(this).apply { setImageResource(R.drawable.logo); contentDescription = "TechDose" }, 72)
         about.add(text(t("عبدالله أشرف", "Abdallah Ashraf"), 16, TEXT, 600).apply { gravity = Gravity.CENTER })
@@ -234,7 +257,7 @@ class MainActivity : Activity() {
 
     private fun nav(): LinearLayout {
         val bar = row().apply { background = Neu(dp, 34f, true); setPadding(px(14), px(14), px(14), px(14)) }
-        listOf(t("الرئيسية", "Home") to 0, t("الساعات", "Clocks") to 1, t("الإعدادات", "Settings") to 3).forEach { (label, to) ->
+        listOf(t("الرئيسية", "Home") to 0, t("الويدجتس", "Widgets") to 1, t("الإعدادات", "Settings") to 3).forEach { (label, to) ->
             val on = screen == to || (screen == 2 && to == 1)
             val item = text(label, 13, if (on) ON_ORANGE else TEXT, if (on) 600 else 400).apply {
                 gravity = Gravity.CENTER

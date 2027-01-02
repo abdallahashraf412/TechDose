@@ -1,31 +1,60 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application android:label="TD Widgets 2" android:icon="@drawable/logo" android:theme="@style/App" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <receiver android:name=".DigitalWidget" android:exported="false" android:label="TD Digital">
+        <receiver android:name=".TechDoseWidget" android:exported="false" android:label="TD Tech Dose">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_digital"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_techdose"/>
         </receiver>
-        <receiver android:name=".StackWidget" android:exported="false" android:label="TD Stacked">
+        <receiver android:name=".NothingWidget" android:exported="false" android:label="TD Nothing">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_stack"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_nothing"/>
         </receiver>
-        <receiver android:name=".AnalogWidget" android:exported="false" android:label="TD Analog">
+        <receiver android:name=".IosWidget" android:exported="false" android:label="TD iOS">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_analog"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_ios"/>
         </receiver>
-        <receiver android:name=".ThinWidget" android:exported="false" android:label="TD Thin">
+        <receiver android:name=".BigDigitsWidget" android:exported="false" android:label="TD Big Digits">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_thin"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_digits"/>
         </receiver>
-        <receiver android:name=".NightWidget" android:exported="false" android:label="TD Night">
+        <receiver android:name=".DoseTilesWidget" android:exported="false" android:label="TD Dose Tiles">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_night"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_tiles"/>
         </receiver>
-        <receiver android:name=".DateWidget" android:exported="false" android:label="TD Date card">
+        <receiver android:name=".TodayCalendarWidget" android:exported="false" android:label="TD Today Card">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_date"/>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_today"/>
+        </receiver>
+        <receiver android:name=".BigDatesWidget" android:exported="false" android:label="TD Big Dates">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_bigdates"/>
+        </receiver>
+        <receiver android:name=".DoseDatesWidget" android:exported="false" android:label="TD Dose Dates">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_dosedates"/>
+        </receiver>
+        <receiver android:name=".MonthGridCalendarWidget" android:exported="false" android:label="TD Month Grid">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_month"/>
+        </receiver>
+        <receiver android:name=".YearProgressCalendarWidget" android:exported="false" android:label="TD Year Progress">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_year"/>
+        </receiver>
+        <receiver android:name=".NowWeatherWidget" android:exported="false" android:label="TD Weather Now">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_now"/>
+        </receiver>
+        <receiver android:name=".ForecastWeatherWidget" android:exported="false" android:label="TD 3-Day Forecast">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_forecast"/>
+        </receiver>
+        <receiver android:name=".DetailsWeatherWidget" android:exported="false" android:label="TD Weather Details">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_details"/>
         </receiver>
     </application>
 </manifest>
