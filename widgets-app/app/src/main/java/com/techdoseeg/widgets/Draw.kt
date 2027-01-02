@@ -5,13 +5,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.BatteryManager
+import android.os.Environment
+import android.os.StatFs
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 /** The widgets a TextClock cannot express are painted into a bitmap. */
 fun drawFace(context: Context, face: Face, look: Look): Bitmap {
-    val wide = face.key == "forecast" || face.key == "details" || face.key == "month"
+    val wide = face.key == "forecast" || face.key == "details" || face.key == "month" || face.key == "week"
     val w = if (wide) 640 else 400
     val h = if (face.key == "month") 480 else if (wide) 300 else 400
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -19,7 +22,7 @@ fun drawFace(context: Context, face: Face, look: Look): Bitmap {
     val arabic = context.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("arabic", true)
     val locale = if (arabic) Locale("ar", "EG") else Locale.ENGLISH
     val accent = COLORS[look.color]
-    val scale = floatArrayOf(0.88f, 1f, 1.1f)[look.size]
+    val scale = floatArrayOf(0.8f, 0.9f, 1f, 1.07f, 1.14f)[look.size]
     val font = context.resources.getFont(R.font.alexandria)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; textAlign = Paint.Align.CENTER }
 
@@ -50,7 +53,7 @@ fun drawFace(context: Context, face: Face, look: Look): Bitmap {
                     paint.color = accent
                     canvas.drawCircle(x(slot % 7), y - 10f, 28f, paint)
                 }
-                text(String.format(locale, "%d", day), x(slot % 7), y, 28f, if (today) ON_ORANGE else TEXT, if (today) 700 else 400)
+                text(String.format(locale, "%d", day), x(slot % 7), y, 28f, if (today) ON_ACCENT else TEXT, if (today) 700 else 400)
             }
         }
         "year" -> {
@@ -67,6 +70,51 @@ fun drawFace(context: Context, face: Face, look: Look): Bitmap {
             text(String.format(locale, "%d%%", day * 100 / total), 200f, 200f, 76f, TEXT, 700)
             text(SimpleDateFormat("yyyy", locale).format(now.time), 200f, 252f, 30f, MUTED)
             text(if (arabic) "فاضل ${total - day} يوم" else "${total - day} days left", 200f, 296f, 26f, MUTED)
+        }
+        "week" -> {
+            text(SimpleDateFormat("MMMM yyyy", locale).format(now.time), w / 2f, 80f, 36f, accent, 700)
+            val day = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -(get(Calendar.DAY_OF_WEEK) % 7)) }
+            for (i in 0..6) {
+                val x = (if (arabic) 6 - i else i) * (w / 7f) + w / 14f
+                val today = day.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+                if (today) {
+                    paint.color = accent
+                    canvas.drawRoundRect(x - 38f, 120f, x + 38f, 262f, 38f, 38f, paint)
+                }
+                text(SimpleDateFormat("EEEEE", locale).format(day.time), x, 166f, 26f, if (today) ON_ACCENT else MUTED)
+                text(String.format(locale, "%d", day.get(Calendar.DAY_OF_MONTH)), x, 230f, 34f, if (today) ON_ACCENT else TEXT, 700)
+                day.add(Calendar.DAY_OF_MONTH, 1)
+            }
+        }
+        "monthbar", "battery", "storage" -> {
+            val percent: Int
+            val caption: String
+            when (face.key) {
+                "monthbar" -> {
+                    percent = now.get(Calendar.DAY_OF_MONTH) * 100 / now.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    caption = SimpleDateFormat("MMMM", locale).format(now.time)
+                }
+                "battery" -> {
+                    percent = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                    caption = if (arabic) "البطارية" else "Battery"
+                }
+                else -> {
+                    val disk = StatFs(Environment.getDataDirectory().path)
+                    percent = (100 - disk.availableBytes * 100 / disk.totalBytes).toInt()
+                    val free = disk.availableBytes / 1_000_000_000
+                    caption = if (arabic) "فاضي $free جيجا" else "$free GB free"
+                }
+            }
+            val ring = RectF(60f, 30f, 340f, 310f)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 30f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = 0xFF343946.toInt()
+            canvas.drawOval(ring, paint)
+            paint.color = accent
+            canvas.drawArc(ring, -90f, 3.6f * percent, false, paint)
+            text("$percent%", 200f, 196f, 72f, TEXT, 700)
+            text(caption, 200f, 372f, 34f, MUTED)
         }
         else -> {
             val data = Weather.read(context)

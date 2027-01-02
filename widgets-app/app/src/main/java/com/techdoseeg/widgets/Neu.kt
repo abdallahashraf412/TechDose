@@ -12,8 +12,7 @@ const val BG = 0xFF1F222B.toInt()
 const val WELL = 0xFF1C1F27.toInt()
 const val TEXT = 0xFFEEF0F5.toInt()
 const val MUTED = 0xFFA3A9B8.toInt()
-const val ORANGE = 0xFFFF7A45.toInt()
-const val ON_ORANGE = 0xFF17110D.toInt()
+const val ON_ACCENT = 0xFF06131D.toInt()
 
 /** Soft-UI surface: raised (two outer shadows) or pressed in (two inner shadows). */
 class Neu(private val dp: Float, private val radius: Float, private val raised: Boolean, private val fill: Int = if (raised) BG else WELL) : Drawable() {

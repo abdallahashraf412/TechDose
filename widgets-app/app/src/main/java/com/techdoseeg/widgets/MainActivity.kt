@@ -4,7 +4,9 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -15,6 +17,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.VideoView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
@@ -26,16 +30,40 @@ class MainActivity : Activity() {
     private var screen = 0 // 0 home, 1 clocks, 2 customize, 3 settings
     private var face = 0
     private var arabic = true
+    private var accent = 0
+    private var shell: FrameLayout? = null
     private val dp by lazy { resources.displayMetrics.density }
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         arabic = prefs.getBoolean("arabic", true)
+        accent = COLORS[prefs.getInt("accent", 1)]
         screen = state?.getInt("screen") ?: 0
         face = state?.getInt("face") ?: 0
         render(true)
         loadWeather(false)
+        if (state == null) intro()
+    }
+
+    /** The launch film, over the first screen; a tap skips it. */
+    private fun intro() {
+        val cover = FrameLayout(this).apply { setBackgroundColor(0xFF03050A.toInt()); isClickable = true }
+        val video = VideoView(this)
+        var gone = false
+        fun close() {
+            if (gone) return
+            gone = true
+            cover.animate().alpha(0f).setDuration(300).withEndAction { video.stopPlayback(); (cover.parent as? ViewGroup)?.removeView(cover) }.start()
+        }
+        video.setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
+        video.setOnCompletionListener { close() }
+        video.setOnErrorListener { _, _, _ -> close(); true }
+        cover.setOnClickListener { close() }
+        video.setVideoURI(Uri.parse("android.resource://$packageName/${R.raw.intro}"))
+        cover.addView(video, FrameLayout.LayoutParams(MATCH, MATCH, Gravity.CENTER))
+        addContentView(cover, ViewGroup.LayoutParams(MATCH, MATCH))
+        video.start()
     }
 
     private fun loadWeather(force: Boolean) {
@@ -77,7 +105,12 @@ class MainActivity : Activity() {
         }
         root.addView(ScrollView(this).apply { addView(body); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(MATCH, 0, 1f))
         root.addView(nav(), LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(px(12), 0, px(12), px(8)) })
-        setContentView(root)
+        val host = shell ?: FrameLayout(this).also { shell = it; setContentView(it) }
+        val old = (host.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? ScrollView
+        val scroll = if (animate) 0 else old?.scrollY ?: 0
+        host.removeAllViews()
+        host.addView(root)
+        (root.getChildAt(0) as ScrollView).let { s -> s.post { s.scrollTo(0, scroll) } }
         if (animate) for (i in 0 until body.childCount) body.getChildAt(i).run {
             alpha = 0f; scaleX = 0.88f; scaleY = 0.88f
             animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(i * 70L).setDuration(450).setInterpolator(OvershootInterpolator()).start()
@@ -104,10 +137,10 @@ class MainActivity : Activity() {
     private fun LinearLayout.add(v: View, h: Int = WRAP, top: Int = 0) =
         addView(v, LinearLayout.LayoutParams(MATCH, if (h == WRAP) WRAP else px(h)).apply { topMargin = px(top) })
 
-    private fun button(label: String, primary: Boolean, click: () -> Unit) = text(label, 14, if (primary) ON_ORANGE else TEXT, 600).apply {
+    private fun button(label: String, primary: Boolean, click: () -> Unit) = text(label, 14, if (primary) ON_ACCENT else TEXT, 600).apply {
         gravity = Gravity.CENTER
         minHeight = px(52)
-        background = if (primary) GradientDrawable().apply { setColor(ORANGE); cornerRadius = 26 * dp } else Neu(dp, 24f, true)
+        background = if (primary) GradientDrawable().apply { setColor(accent); cornerRadius = 26 * dp } else Neu(dp, 24f, true)
         if (!primary) setPadding(px(16), px(8), px(16), px(8))
         isFocusable = true
         setOnClickListener { click() }
@@ -129,7 +162,7 @@ class MainActivity : Activity() {
     private fun pin(f: Face) {
         val manager = AppWidgetManager.getInstance(this)
         if (!manager.isRequestPinAppWidgetSupported || !manager.requestPinAppWidget(ComponentName(this, f.provider), null, null)) {
-            Toast.makeText(this, t("اضغط مطوّل على الشاشة الرئيسية ← الأدوات ← TD Widgets 2", "Long-press home screen → Widgets → TD Widgets 2"), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, t("اضغط مطوّل على الشاشة الرئيسية ← الأدوات ← TD Widgets", "Long-press home screen → Widgets → TD Widgets"), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -145,7 +178,7 @@ class MainActivity : Activity() {
         b.add(hero)
         val pair = row()
         listOf(
-            Triple(t("الويدجتس", "Widgets"), t("١٣ ويدجت", "13 widgets"), 1),
+            Triple(t("الويدجتس", "Widgets"), t("٢٢ ويدجت", "22 widgets"), 1),
             Triple(t("الإعدادات", "Settings"), t("اللغة والتحديث", "Language, refresh"), 3)
         ).forEach { (title, sub, to) ->
             val c = card(40)
@@ -184,12 +217,12 @@ class MainActivity : Activity() {
         stage.add(preview(f, 190))
         b.add(stage)
         fun segment(title: String, names: List<String>, selected: Int, set: (Int) -> Unit) {
-            b.add(text(title, 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
+            if (title.isNotEmpty()) b.add(text(title, 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
             val well = row().apply { background = Neu(dp, 28f, false); setPadding(px(4), px(4), px(4), px(4)) }
             names.forEachIndexed { i, n ->
-                val item = text(n, 13, if (i == selected) ON_ORANGE else TEXT).apply {
+                val item = text(n, 12, if (i == selected) ON_ACCENT else TEXT).apply {
                     gravity = Gravity.CENTER
-                    if (i == selected) background = GradientDrawable().apply { setColor(ORANGE); cornerRadius = 24 * dp }
+                    if (i == selected) background = GradientDrawable().apply { setColor(accent); cornerRadius = 24 * dp }
                     isSelected = i == selected
                     setOnClickListener { set(i); changed() }
                 }
@@ -199,30 +232,57 @@ class MainActivity : Activity() {
             wrap.add(well)
             b.add(wrap)
         }
-        if (f.formats.isNotEmpty() || f.sizes.isNotEmpty() || f.drawn) {
-            segment(t("الحجم", "Size"), listOf(t("صغير", "Small"), t("وسط", "Medium"), t("كبير", "Large")), look.size) { look.size = it }
-            if (f.formats.isNotEmpty()) segment(t("صيغة الوقت", "Time format"), listOf(t("تلقائي", "Auto"), "12h", "24h"), look.format) { look.format = it }
+        fun names(vararg pairs: Pair<String, String>) = pairs.map { t(it.first, it.second) }
+        if (f.sizes.isNotEmpty() || f.drawn) segment(t("حجم الخط", "Text size"), listOf("XS", "S", "M", "L", "XL"), look.size) { look.size = it }
+        if (f.formats.isNotEmpty()) segment(t("صيغة الوقت", "Time format"), listOf(t("تلقائي", "Auto"), "12h", "24h"), look.format) { look.format = it }
+        if (R.id.d in f.sizes) segment(t("التاريخ", "Date"), names("مخفي" to "Hide", "ظاهر" to "Show"), look.date) { look.date = it }
+        if (!f.drawn && f.key != "analog") segment(t("المحاذاة", "Alignment"), names("البداية" to "Start", "النص" to "Center", "النهاية" to "End"), look.align) { look.align = it }
+        CARDS.chunked(4).forEachIndexed { r, row4 ->
+            segment(if (r == 0) t("خلفية الكارت", "Card background") else "", row4.map { t(it.first, it.second) }, look.card - r * 4) { look.card = r * 4 + it }
         }
-        segment(t("الكارت", "Card"), listOf(t("غامق", "Dark"), t("زجاجي", "Glass"), t("شفاف", "Clear")), look.card) { look.card = it }
-        run {
-            b.add(text(t("اللون", "Colour"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
-            val dots = row()
-            val names = listOf(t("أبيض", "White"), t("برتقالي", "Orange"), t("أزرق", "Blue"), t("أخضر", "Green"), t("بنفسجي", "Violet"))
-            COLORS.forEachIndexed { i, c ->
-                val dot = View(this).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c); setStroke(px(if (i == look.color) 3 else 8), if (i == look.color) TEXT else BG) }
-                    contentDescription = names[i]
-                    setOnClickListener { look.color = i; changed() }
-                }
-                dots.addView(dot, LinearLayout.LayoutParams(px(48), px(48)).apply { marginStart = px(10); topMargin = px(6) })
-            }
-            b.add(dots)
+        segment(t("شكل الحواف", "Corners"), names("حادة" to "Sharp", "ناعمة" to "Soft", "دائرية" to "Round"), look.corner) { look.corner = it }
+        segment(t("المسافة الداخلية", "Padding"), names("صغيرة" to "Tight", "عادية" to "Normal", "واسعة" to "Wide"), look.padding) { look.padding = it }
+        b.add(text(t("شفافية الخلفية", "Background opacity"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
+        b.add(SeekBar(this).apply {
+            max = 100
+            progress = look.opacity
+            contentDescription = t("شفافية الخلفية", "Background opacity")
+            progressTintList = ColorStateList.valueOf(accent)
+            thumbTintList = ColorStateList.valueOf(accent)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: SeekBar, v: Int, user: Boolean) {}
+                override fun onStartTrackingTouch(s: SeekBar) {}
+                override fun onStopTrackingTouch(s: SeekBar) { look.opacity = s.progress; changed() }
+            })
+        }, 48)
+        if (f.key != "analog") {
+            b.add(text(t("لون الويدجت", "Widget colour"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
+            palette(b, look.color) { look.color = it; changed() }
         }
+        b.add(button(t("رجّع الافتراضي", "Reset"), false) { look.reset(); changed() }, top = 12)
         b.add(button(t("أضف للشاشة الرئيسية", "Add to home screen"), true) { refresh(this, f); pin(f) }, top = 16)
     }
 
+    private fun palette(b: LinearLayout, selected: Int, pick: (Int) -> Unit) {
+        COLORS.indices.chunked(6).forEach { line ->
+            val dots = row()
+            line.forEach { i ->
+                val dot = View(this).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(COLORS[i]); setStroke(px(if (i == selected) 3 else 9), if (i == selected) TEXT else BG) }
+                    contentDescription = t(COLOR_NAMES[i].first, COLOR_NAMES[i].second)
+                    isSelected = i == selected
+                    setOnClickListener { pick(i) }
+                }
+                dots.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+                dots.addView(dot, LinearLayout.LayoutParams(px(48), px(48)))
+                dots.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            b.add(dots, top = 4)
+        }
+    }
+
     private fun settings(b: LinearLayout) {
-        b.header(t("الإعدادات", "Settings"), "TD Widgets 2 · " + packageManager.getPackageInfo(packageName, 0).versionName)
+        b.header(t("الإعدادات", "Settings"), "TD Widgets · " + packageManager.getPackageInfo(packageName, 0).versionName)
         b.add(button(if (arabic) "English" else "العربية", false) {
             arabic = !arabic
             prefs.edit().putBoolean("arabic", arabic).apply()
@@ -232,6 +292,16 @@ class MainActivity : Activity() {
             FACES.forEach { refresh(this, it) }
             loadWeather(true)
             Toast.makeText(this, t("اتحدّثت", "Refreshed"), Toast.LENGTH_SHORT).show()
+        })
+        b.add(text(t("لون التطبيق", "App colour"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
+        palette(b, prefs.getInt("accent", 1)) { prefs.edit().putInt("accent", it).apply(); accent = COLORS[it]; render(false) }
+        b.add(button(t("طبّق اللون ده على كل الويدجتس", "Use this colour on all widgets"), false) {
+            FACES.forEach { Look(this, it).color = prefs.getInt("accent", 1); refresh(this, it) }
+            Toast.makeText(this, t("اتطبّق", "Applied"), Toast.LENGTH_SHORT).show()
+        }, top = 6)
+        b.add(button(t("رجّع كل الويدجتس للافتراضي", "Reset all widgets"), false) {
+            FACES.forEach { Look(this, it).reset(); refresh(this, it) }
+            Toast.makeText(this, t("اترجّعت", "Reset done"), Toast.LENGTH_SHORT).show()
         })
         b.add(text(t("مدينة الطقس", "Weather city"), 12, MUTED).apply { setPadding(px(10), 0, px(10), 0) }, top = 10)
         CITIES.chunked(3).forEachIndexed { r, names ->
@@ -259,9 +329,9 @@ class MainActivity : Activity() {
         val bar = row().apply { background = Neu(dp, 34f, true); setPadding(px(14), px(14), px(14), px(14)) }
         listOf(t("الرئيسية", "Home") to 0, t("الويدجتس", "Widgets") to 1, t("الإعدادات", "Settings") to 3).forEach { (label, to) ->
             val on = screen == to || (screen == 2 && to == 1)
-            val item = text(label, 13, if (on) ON_ORANGE else TEXT, if (on) 600 else 400).apply {
+            val item = text(label, 13, if (on) ON_ACCENT else TEXT, if (on) 600 else 400).apply {
                 gravity = Gravity.CENTER
-                if (on) background = GradientDrawable().apply { setColor(ORANGE); cornerRadius = 24 * dp }
+                if (on) background = GradientDrawable().apply { setColor(accent); cornerRadius = 24 * dp }
                 setOnClickListener { go(to) }
             }
             bar.addView(item, LinearLayout.LayoutParams(0, px(48), 1f))

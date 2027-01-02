@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:label="TD Widgets 2" android:icon="@drawable/logo" android:theme="@style/App" android:supportsRtl="true">
+    <application android:label="TD Widgets" android:icon="@drawable/logo" android:theme="@style/App" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
@@ -55,6 +55,42 @@
         <receiver android:name=".DetailsWeatherWidget" android:exported="false" android:label="TD Weather Details">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_details"/>
+        </receiver>
+        <receiver android:name=".AnalogWidget" android:exported="false" android:label="TD Analog">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_analog"/>
+        </receiver>
+        <receiver android:name=".ThinWidget" android:exported="false" android:label="TD Thin">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_thin"/>
+        </receiver>
+        <receiver android:name=".SideWidget" android:exported="false" android:label="TD Side by side">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_side"/>
+        </receiver>
+        <receiver android:name=".WeekdayWidget" android:exported="false" android:label="TD Weekday">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_weekday"/>
+        </receiver>
+        <receiver android:name=".PillWidget" android:exported="false" android:label="TD Pill">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_pill"/>
+        </receiver>
+        <receiver android:name=".WeekWidget" android:exported="false" android:label="TD Week strip">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_week"/>
+        </receiver>
+        <receiver android:name=".MonthProgressWidget" android:exported="false" android:label="TD Month Progress">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_monthbar"/>
+        </receiver>
+        <receiver android:name=".BatteryWidget" android:exported="false" android:label="TD Battery">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_battery"/>
+        </receiver>
+        <receiver android:name=".StorageWidget" android:exported="false" android:label="TD Storage">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/info_storage"/>
         </receiver>
     </application>
 </manifest>
